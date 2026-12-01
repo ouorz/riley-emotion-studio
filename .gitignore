@@ -1,0 +1,20 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+dist-usb/
+.vite/
+
+# Logs & OS Files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor & Local Env
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.local
+.env
+.env.*
+!.env.example

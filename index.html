@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eef3f8" />
+    <meta name="description" content="萊莉的雙手控制台 — 夢境電影院小一情緒互動教學遊戲" />
+    <link rel="icon" type="image/png" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>萊莉的雙手控制台 — 夢境電影院互動遊戲</title>
+    <!-- Google Fonts (Offline falls back cleanly to PingFang TC / Microsoft JhengHei) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="antialiased selection:bg-slate-300/60 text-slate-800">
+    <!-- Ambient Dynamic Luminous Background Orbs -->
+    <div class="ambient-canvas" aria-hidden="true">
+      <div id="orb-left" class="mesh-orb orb-1"></div>
+      <div id="orb-right" class="mesh-orb orb-2"></div>
+      <div id="orb-center" class="mesh-orb orb-3"></div>
+    </div>
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Main App Container -->
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-5">
+      <!-- Top Header Bar -->
+      <header
+        class="liquid-glass rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col lg:flex-row items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-3 sm:gap-4 text-center sm:text-left">
+          <div
+            class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl liquid-glass-elevated flex items-center justify-center text-2xl sm:text-3xl shrink-0"
+          >
+            🧠
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-wide text-slate-800">
+              萊莉的雙手控制台
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-600 font-bold mt-0.5">
+              🎬 夢境電影院・小一情緒互動遊戲
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Mode Switcher + Sound Toggle -->
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <nav
+            class="liquid-glass rounded-full p-1.5 flex items-center gap-1 sm:gap-1.5"
+            aria-label="遊戲模式切換"
+          >
+            <button
+              id="tab-dictionary"
+              type="button"
+              data-mode="dictionary"
+              class="liquid-pill px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>📖</span>
+              <span>動作約定圖鑑</span>
+            </button>
+
+            <button
+              id="tab-cinema"
+              type="button"
+              data-mode="cinema"
+              class="liquid-pill active-tab px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>🎬</span>
+              <span>夢境電影院挑戰</span>
+            </button>
+
+            <button
+              id="tab-slot"
+              type="button"
+              data-mode="slot"
+              class="liquid-pill px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>🎰</span>
+              <span>雙手拉霸機</span>
+            </button>
+          </nav>
+
+          <button
+            id="sound-toggle-btn"
+            type="button"
+            class="liquid-pill px-3.5 py-2.5 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+            title="切換遊戲音效"
+          >
+            <span id="sound-icon">🔊</span>
+            <span id="sound-label">音效開</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- MODE 1: 動作約定圖鑑 (Gesture Dictionary & Warm-up)       -->
+      <!-- ========================================================= -->
+      <main id="view-dictionary" class="hidden flex-col gap-5">
+        <div class="liquid-glass rounded-3xl p-5 sm:p-6">
+          <h2 class="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2">
+            <span>🖐️</span>
+            <span>情緒總部單手暗號約定</span>
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base font-medium mt-1">
+            每個角色都用「一隻手」就能比出來，方便左右手同時演出兩種心情！點擊卡片可放大帶全班練習。
+          </p>
+        </div>
+
+        <div id="dictionary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- MODE 2: 夢境電影院挑戰 (Main Game — 6 Scenarios)          -->
+      <!-- ========================================================= -->
+      <main id="view-cinema" class="flex flex-col gap-5">
+        <!-- Top Stage Selector (6 Movie Scenes) -->
+        <div class="liquid-glass rounded-3xl p-3 sm:p-4">
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <span class="text-xs sm:text-sm font-bold text-slate-600 tracking-wider">
+              🎞️ 選擇夢境劇情關卡
+            </span>
+            <span
+              id="progress-badge"
+              class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-white/75 border border-slate-300 text-slate-700"
+            >
+              已完成 0 / 6 幕
+            </span>
+          </div>
+          <div id="scene-selector" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+        </div>
+
+        <!-- Story Card & Detective Clues -->
+        <section class="liquid-glass-elevated rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+          <div
+            class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-300/70"
+          >
+            <div class="flex items-center gap-3">
+              <span
+                class="px-3.5 py-1.5 rounded-full text-sm sm:text-base font-black bg-white/80 border border-slate-300 text-slate-800 shadow-sm flex items-center gap-1.5"
+              >
+                <span>🎬</span>
+                <span>夢境電影院</span>
+              </span>
+              <h2 id="scene-title" class="text-xl sm:text-2xl md:text-3xl font-black text-slate-800"></h2>
+            </div>
+
+            <button
+              id="clue-toggle-btn"
+              type="button"
+              class="liquid-pill px-4 py-2.5 rounded-2xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 cursor-pointer self-start md:self-auto"
+            >
+              <span>🔍</span>
+              <span>偵探身體線索提示</span>
+              <span id="clue-chevron" class="text-xs transition-transform duration-300">▼</span>
+            </button>
+          </div>
+
+          <div class="mt-4 sm:mt-5">
+            <p id="scene-story" class="story-block text-xl sm:text-2xl md:text-[26px] font-bold text-slate-800"></p>
+          </div>
+
+          <div id="clue-drawer" class="hidden mt-4 pt-4 border-t border-slate-300/70 animate-pop">
+            <div
+              class="rounded-2xl p-4 sm:p-5 bg-amber-500/10 border border-amber-600/30 flex flex-col sm:flex-row items-start sm:items-center gap-3.5"
+            >
+              <div
+                class="w-12 h-12 rounded-2xl bg-amber-400/25 border border-amber-600/35 flex items-center justify-center text-2xl shrink-0"
+              >
+                🕵️
+              </div>
+              <div>
+                <div class="text-xs sm:text-sm font-black text-amber-800 tracking-wider mb-1">
+                  🔍 放大鏡身體訊號
+                </div>
+                <p id="scene-clues" class="story-block text-lg sm:text-xl font-bold text-slate-800"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+            <button
+              id="countdown-start-btn"
+              type="button"
+              class="specular-sweep relative overflow-hidden w-full sm:w-auto px-7 py-4 rounded-2xl text-lg sm:text-xl font-black text-slate-900 bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 border border-amber-500/50 shadow-[0_10px_24px_rgba(217,119,6,0.22)] hover:scale-105 active:scale-95 transition-transform duration-300 cursor-pointer flex items-center justify-center gap-2.5"
+            >
+              <span class="text-2xl">⏱️</span>
+              <span>3、2、1，按按鈕！</span>
+            </button>
+
+            <span class="text-xs sm:text-sm text-slate-600 font-bold text-center">
+              （全班倒數後同時比出左右手動作！）
+            </span>
+          </div>
+        </section>
+
+        <!-- Two-Hand Control Console -->
+        <section class="liquid-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+              <span>🎛️</span>
+              <span>萊莉的雙手控制台</span>
+            </h3>
+            <div class="flex items-center gap-2">
+              <span class="text-xs sm:text-sm text-slate-600 font-bold">
+                點選下方情緒放入左右手
+              </span>
+              <button
+                id="clear-hands-btn"
+                type="button"
+                class="liquid-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
+              >
+                🔄 清除重選
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            <!-- Left Hand Slot -->
+            <div
+              id="slot-left"
+              class="hand-slot slot-focused liquid-glass-elevated rounded-3xl p-5 cursor-pointer flex flex-col items-center justify-center min-h-[185px] sm:min-h-[210px] text-center"
+            >
+              <div class="w-full flex items-center justify-between mb-2">
+                <span
+                  class="px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-white/80 border border-slate-300 text-slate-800"
+                >
+                  🤚 左手按鈕
+                </span>
+                <span
+                  id="left-active-badge"
+                  class="text-xs font-black text-amber-900 bg-amber-400/30 px-2.5 py-0.5 rounded-full border border-amber-500/45"
+                >
+                  目前選擇中
+                </span>
+              </div>
+              <div id="slot-left-content" class="flex-1 flex flex-col items-center justify-center py-2">
+                <div class="text-4xl sm:text-5xl opacity-45 mb-2">🤚</div>
+                <p class="text-base sm:text-lg font-bold text-slate-500">請選擇左手情緒</p>
+              </div>
+            </div>
+
+            <!-- Right Hand Slot -->
+            <div
+              id="slot-right"
+              class="hand-slot liquid-glass-elevated rounded-3xl p-5 cursor-pointer flex flex-col items-center justify-center min-h-[185px] sm:min-h-[210px] text-center"
+            >
+              <div class="w-full flex items-center justify-between mb-2">
+                <span
+                  class="px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-white/80 border border-slate-300 text-slate-800"
+                >
+                  ✋ 右手按鈕
+                </span>
+                <span
+                  id="right-active-badge"
+                  class="hidden text-xs font-black text-amber-900 bg-amber-400/30 px-2.5 py-0.5 rounded-full border border-amber-500/45"
+                >
+                  目前選擇中
+                </span>
+              </div>
+              <div id="slot-right-content" class="flex-1 flex flex-col items-center justify-center py-2">
+                <div class="text-4xl sm:text-5xl opacity-45 mb-2">✋</div>
+                <p class="text-base sm:text-lg font-bold text-slate-500">請選擇右手情緒</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <div id="emotion-dock" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2.5"></div>
+          </div>
+
+          <div class="flex flex-col items-center justify-center pt-2 gap-3">
+            <button
+              id="reveal-btn"
+              type="button"
+              class="specular-sweep relative overflow-hidden w-full sm:w-auto px-8 py-4 rounded-2xl text-lg sm:text-xl font-black text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 border border-white/70 shadow-[0_12px_28px_rgba(99,102,241,0.32)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer flex items-center justify-center gap-2.5"
+            >
+              <span class="text-2xl">✨</span>
+              <span>揭曉大腦控制台</span>
+            </button>
+
+            <div
+              id="selection-hint"
+              class="hidden text-sm sm:text-base font-bold text-amber-900 bg-amber-400/25 border border-amber-500/45 px-4 py-2 rounded-2xl animate-pop"
+            >
+              💡 請先幫左手和右手各選一個情緒哦！
+            </div>
+          </div>
+
+          <div
+            id="reveal-panel"
+            class="hidden mt-2 rounded-3xl p-5 sm:p-6 liquid-glass-elevated border-2 border-slate-300/90 animate-pop"
+          ></div>
+        </section>
+      </main>
+
+      <!-- ========================================================= -->
+      <!-- MODE 3: 雙手拉霸機 (Random Combo Challenge)               -->
+      <!-- ========================================================= -->
+      <main id="view-slot" class="hidden flex-col gap-5">
+        <section class="liquid-glass-elevated rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center gap-6">
+          <div>
+            <span
+              class="px-4 py-1.5 rounded-full text-sm font-black bg-white/80 border border-slate-300 text-slate-800 inline-flex items-center gap-1.5 mb-2"
+            >
+              <span>🎰</span>
+              <span>複合情緒大挑戰</span>
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800">雙手情緒拉霸機</h2>
+            <p class="text-slate-600 text-sm sm:text-base font-medium mt-1">
+              轉出兩種心情，考考大家什麼時候會這樣！
+            </p>
+          </div>
+
+          <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div
+              class="liquid-glass rounded-3xl p-6 flex flex-col items-center justify-center min-h-[270px] border border-slate-300/85"
+            >
+              <span
+                class="px-3.5 py-1 rounded-full text-sm font-black bg-white/80 border border-slate-300 text-slate-800 mb-4"
+              >
+                🤚 左手單手動作
+              </span>
+              <div id="reel-left-box" class="flex flex-col items-center justify-center transition-all"></div>
+            </div>
+
+            <div
+              class="liquid-glass rounded-3xl p-6 flex flex-col items-center justify-center min-h-[270px] border border-slate-300/85"
+            >
+              <span
+                class="px-3.5 py-1 rounded-full text-sm font-black bg-white/80 border border-slate-300 text-slate-800 mb-4"
+              >
+                ✋ 右手單手動作
+              </span>
+              <div id="reel-right-box" class="flex flex-col items-center justify-center transition-all"></div>
+            </div>
+          </div>
+
+          <button
+            id="spin-btn"
+            type="button"
+            class="specular-sweep relative overflow-hidden px-9 py-4 rounded-2xl text-xl sm:text-2xl font-black text-slate-900 bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-300 border border-teal-500/45 shadow-[0_12px_28px_rgba(13,148,136,0.22)] hover:scale-105 active:scale-95 transition-transform duration-300 cursor-pointer flex items-center gap-3"
+          >
+            <span class="text-2xl">🎲</span>
+            <span>轉動雙手拉霸</span>
+          </button>
+
+          <div
+            id="slot-prompt-banner"
+            class="w-full max-w-3xl rounded-3xl p-5 bg-white/75 border border-slate-300/85 shadow-sm"
+          >
+            <p class="story-block text-lg sm:text-xl md:text-2xl font-black text-slate-800">
+              💬「什麼時候會同時出現這兩種心情？大家一起用雙手比出來！」
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 1: Spotlight Modal for Dictionary Practice        -->
+    <!-- ========================================================= -->
+    <div
+      id="character-modal"
+      class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4"
+    >
+      <div
+        id="character-modal-card"
+        class="liquid-glass-elevated rounded-[36px] max-w-lg w-full p-6 sm:p-8 text-center relative animate-pop border-2 border-white"
+      ></div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- OVERLAY 2: Fullscreen 3-2-1 Action Countdown Overlay      -->
+    <!-- ========================================================= -->
+    <div
+      id="countdown-overlay"
+      class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center"
+    >
+      <div class="relative flex items-center justify-center">
+        <div
+          id="countdown-pulse-ring"
+          class="absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full border-4 border-white/85"
+        ></div>
+        <div
+          id="countdown-circle"
+          class="w-48 h-48 sm:w-64 sm:h-64 rounded-full liquid-glass-elevated flex items-center justify-center border-4 border-white shadow-[0_0_60px_rgba(255,255,255,0.45)]"
+        >
+          <span id="countdown-number" class="text-7xl sm:text-9xl font-black text-slate-800">3</span>
+        </div>
+      </div>
+      <p
+        id="countdown-subtext"
+        class="mt-8 text-2xl sm:text-4xl font-black text-white drop-shadow-md tracking-wider"
+      >
+        準備好你的左右手……
+      </p>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>萊莉的雙手控制台 — 夢境電影院互動遊戲</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC for crisp Traditional Chinese & Bopomofo legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --orb-left: #bae6fd;
+      --orb-right: #fde68a;
+      --orb-center: #e9d5ff;
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --smooth: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #eef3f8 0%, #f8fafc 48%, #eef2ff 100%);
+      color: #1e293b;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+      user-select: none;
+    }
+
+    /* Ruby (Bopomofo) Styling Exclusively for Emotion Names */
+    ruby {
+      ruby-position: over;
+      ruby-align: center;
+      display: inline-flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      vertical-align: bottom;
+      line-height: 1.15;
+      margin: 0 1px;
+    }
+
+    rt {
+      font-size: 0.44em;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: inherit;
+      opacity: 0.92;
+      line-height: 1.05;
+      margin-bottom: 2px;
+    }
+
+    .story-block {
+      line-height: 1.85;
+      letter-spacing: 0.03em;
+    }
+
+    /* Ambient Floating Luminous Mesh Orbs (Soft Low-Glare Tints) */
+    .ambient-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .mesh-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(105px);
+      opacity: 0.48;
+      transition: background-color 1.1s var(--smooth), transform 1.4s var(--smooth), opacity 0.8s ease;
+      will-change: transform, background-color;
+    }
+
+    .orb-1 {
+      width: 52vw;
+      height: 52vw;
+      max-width: 680px;
+      max-height: 680px;
+      top: -12%;
+      left: -8%;
+      background-color: var(--orb-left);
+      animation: floatOrb1 16s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 54vw;
+      height: 54vw;
+      max-width: 720px;
+      max-height: 720px;
+      bottom: -14%;
+      right: -8%;
+      background-color: var(--orb-right);
+      animation: floatOrb2 19s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: 40vw;
+      height: 40vw;
+      max-width: 520px;
+      max-height: 520px;
+      top: 35%;
+      left: 32%;
+      background-color: var(--orb-center);
+      opacity: 0.36;
+      animation: floatOrb3 22s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatOrb1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(6%, 8%) scale(1.12); }
+    }
+
+    @keyframes floatOrb2 {
+      0% { transform: translate(0, 0) scale(1.05); }
+      100% { transform: translate(-7%, -6%) scale(0.95); }
+    }
+
+    @keyframes floatOrb3 {
+      0% { transform: translate(-5%, 4%) scale(0.95); }
+      100% { transform: translate(6%, -5%) scale(1.1); }
+    }
+
+    /* Eye-Friendly Light Frosted Liquid Glass Panels */
+    .liquid-glass {
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.72) 0%,
+        rgba(255, 255, 255, 0.56) 55%,
+        rgba(255, 255, 255, 0.68) 100%
+      );
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -1px 2px rgba(148, 163, 184, 0.14),
+        0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    .liquid-glass-elevated {
+      background: linear-gradient(
+        150deg,
+        rgba(255, 255, 255, 0.84) 0%,
+        rgba(255, 255, 255, 0.68) 50%,
+        rgba(255, 255, 255, 0.78) 100%
+      );
+      backdrop-filter: blur(28px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(175%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        inset 0 2px 3px #ffffff,
+        inset 0 -2px 4px rgba(148, 163, 184, 0.16),
+        0 22px 48px rgba(15, 23, 42, 0.11);
+    }
+
+    .liquid-pill {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      color: #334155;
+      box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.92), 0 6px 16px rgba(15, 23, 42, 0.06);
+      transition: all 0.32s var(--spring);
+    }
+
+    .liquid-pill:hover {
+      background: rgba(255, 255, 255, 0.9);
+      transform: translateY(-2px) scale(1.02);
+      border-color: rgba(148, 163, 184, 0.85);
+      color: #0f172a;
+    }
+
+    .liquid-pill:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    .liquid-pill.active-tab {
+      background: linear-gradient(135deg, #ffffff 0%, rgba(241, 245, 249, 0.95) 100%);
+      border-color: #94a3b8;
+      color: #0f172a;
+      box-shadow:
+        inset 0 1.5px 2px #ffffff,
+        0 8px 20px rgba(15, 23, 42, 0.12);
+      transform: scale(1.02);
+    }
+
+    /* Tactile Spring Card Hover */
+    .glass-card-interactive {
+      transition: transform 0.36s var(--spring), box-shadow 0.36s var(--smooth), border-color 0.3s ease, background 0.3s ease;
+    }
+
+    .glass-card-interactive:hover {
+      transform: translateY(-5px) scale(1.025);
+      border-color: #94a3b8;
+      box-shadow:
+        inset 0 2px 3px #ffffff,
+        0 20px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    .glass-card-interactive:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    /* Console Hand Slot Styling */
+    .hand-slot {
+      transition: all 0.4s var(--spring);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hand-slot.slot-focused {
+      border-color: #64748b;
+      box-shadow:
+        inset 0 2px 4px #ffffff,
+        0 0 0 3px rgba(100, 116, 139, 0.22),
+        0 18px 36px rgba(15, 23, 42, 0.12);
+      transform: scale(1.015);
+    }
+
+    /* Specular Shine Sweep */
+    .specular-sweep::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 45%;
+      height: 200%;
+      background: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.45) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: rotate(24deg);
+      pointer-events: none;
+      transition: left 0.75s ease;
+    }
+
+    .specular-sweep:hover::after {
+      left: 130%;
+    }
+
+    /* Countdown Pulse Ring Animation */
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.75);
+        opacity: 0.9;
+      }
+      100% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
+    }
+
+    .countdown-ring {
+      animation: pulseRing 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popBounce {
+      0% { transform: scale(0.45); opacity: 0; }
+      65% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popBounce 0.48s var(--spring) forwards;
+    }
+
+    /* Slot Machine Spin Blur */
+    .reel-spinning {
+      animation: reelJitter 0.11s linear infinite;
+    }
+
+    @keyframes reelJitter {
+      0% { transform: translateY(-6px) scale(0.98); filter: blur(1.5px); }
+      50% { transform: translateY(6px) scale(1.01); filter: blur(1.5px); }
+      100% { transform: translateY(-6px) scale(0.98); filter: blur(1.5px); }
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Custom Scrollbar for smooth desktop viewing */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+    }
+
+    /* Character Portrait Glass Frame */
+    .char-sprite-frame {
+      position: relative;
+      overflow: hidden;
+      background-color: #ffffff;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.9),
+        0 6px 16px rgba(15, 23, 42, 0.12);
+    }
+
+    .char-sprite-img {
+      position: absolute;
+      width: 653.6%;
+      height: auto;
+      max-width: none;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .char-vector-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-slate-300/60 text-slate-800">
+  <!-- Hidden File Input for One-Click Portrait Sheet Import -->
+  <input type="file" id="sheet-file-input" accept="image/*" class="hidden" onchange="handleSheetFileUpload(event)" />
+
+  <!-- Drag & Drop Overlay -->
+  <div id="drag-overlay" class="hidden fixed inset-0 z-50 bg-indigo-900/35 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none">
+    <div class="liquid-glass-elevated rounded-3xl p-8 text-center border-2 border-indigo-400 max-w-md animate-pop">
+      <div class="text-5xl mb-3">🖼️</div>
+      <h3 class="text-2xl font-black text-slate-800">放開滑鼠即可匯入角色圖片</h3>
+      <p class="text-sm font-bold text-slate-600 mt-1">匯入後會自動記住，下次開啟免重複設定</p>
+    </div>
+  </div>
+
+  <!-- Ambient Dynamic Luminous Background Orbs -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div id="orb-left" class="mesh-orb orb-1"></div>
+    <div id="orb-right" class="mesh-orb orb-2"></div>
+    <div id="orb-center" class="mesh-orb orb-3"></div>
+  </div>
+
+  <!-- Confetti Overlay Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main App Container -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-5">
+    
+    <!-- Top Header Bar -->
+    <header class="liquid-glass rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
+      <!-- Brand / Title (No Bopomofo) -->
+      <div class="flex items-center gap-3 sm:gap-4 text-center sm:text-left">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl liquid-glass-elevated flex items-center justify-center text-2xl sm:text-3xl shrink-0">
+          🧠
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-wide text-slate-800">
+            萊莉的雙手控制台
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 font-bold mt-0.5">
+            🎬 夢境電影院・小一情緒互動遊戲
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Mode Switcher + Sound Toggle -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <!-- Segmented Pill Switcher (No Bopomofo) -->
+        <nav class="liquid-glass rounded-full p-1.5 flex items-center gap-1 sm:gap-1.5" aria-label="遊戲模式切換">
+          <button
+            id="tab-dictionary"
+            onclick="switchMode('dictionary')"
+            class="liquid-pill px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>📖</span>
+            <span>動作約定圖鑑</span>
+          </button>
+
+          <button
+            id="tab-cinema"
+            onclick="switchMode('cinema')"
+            class="liquid-pill active-tab px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>🎬</span>
+            <span>夢境電影院挑戰</span>
+          </button>
+
+          <button
+            id="tab-slot"
+            onclick="switchMode('slot')"
+            class="liquid-pill px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>🎰</span>
+            <span>雙手拉霸機</span>
+          </button>
+        </nav>
+
+        <!-- Sound Toggle Button -->
+        <button
+          id="sound-toggle-btn"
+          onclick="toggleSound()"
+          class="liquid-pill px-3.5 py-2.5 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+          title="切換遊戲音效"
+        >
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">音效開</span>
+        </button>
+
+        <!-- Import Character Sheet Button -->
+        <button
+          id="import-sheet-header-btn"
+          onclick="triggerSheetUpload()"
+          class="liquid-pill px-3.5 py-2.5 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer shrink-0 text-indigo-800 border-indigo-300/90"
+          title="匯入情緒角色們.png（匯入一次永久記住）"
+        >
+          <span>🖼️</span>
+          <span id="import-header-label">匯入角色圖</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MODE 1: 動作約定圖鑑 (Gesture Dictionary & Warm-up)       -->
+    <!-- ========================================================= -->
+    <main id="view-dictionary" class="hidden flex-col gap-5">
+      <div class="liquid-glass rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2">
+            <span>🖐️</span>
+            <span>情緒總部單手暗號約定</span>
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base font-medium mt-1">
+            每個角色都用「一隻手」就能比出來，方便左右手同時演出兩種心情！點擊卡片可放大帶全班練習。
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            onclick="triggerSheetUpload()"
+            class="liquid-pill px-4 py-2 rounded-2xl text-sm font-black text-indigo-800 border-indigo-300 flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>🖼️</span>
+            <span id="import-dict-label">載入角色圖片（情緒角色們.png）</span>
+          </button>
+          <button
+            id="reset-sheet-btn"
+            onclick="resetCharacterSheet()"
+            class="hidden liquid-pill px-3 py-2 rounded-2xl text-xs font-bold text-slate-600 cursor-pointer"
+            title="恢復預設向量插畫"
+          >
+            ↺ 恢復預設圖
+          </button>
+        </div>
+      </div>
+
+      <!-- 3x3 Responsive Liquid Glass Grid -->
+      <div id="dictionary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Populated by JS -->
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODE 2: 夢境電影院挑戰 (Main Game — 6 Scenarios)          -->
+    <!-- ========================================================= -->
+    <main id="view-cinema" class="flex flex-col gap-5">
+      
+      <!-- Top Stage Selector (6 Movie Scenes) -->
+      <div class="liquid-glass rounded-3xl p-3 sm:p-4">
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <span class="text-xs sm:text-sm font-bold text-slate-600 tracking-wider">
+            🎞️ 選擇夢境劇情關卡
+          </span>
+          <span id="progress-badge" class="text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-white/75 border border-slate-300 text-slate-700">
+            已完成 0 / 6 幕
+          </span>
+        </div>
+        <div id="scene-selector" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Story Card & Detective Clues -->
+      <section class="liquid-glass-elevated rounded-3xl p-5 sm:p-7 relative overflow-hidden">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-300/70">
+          <div class="flex items-center gap-3">
+            <span class="px-3.5 py-1.5 rounded-full text-sm sm:text-base font-black bg-white/80 border border-slate-300 text-slate-800 shadow-sm flex items-center gap-1.5">
+              <span>🎬</span>
+              <span>夢境電影院</span>
+            </span>
+            <h2 id="scene-title" class="text-xl sm:text-2xl md:text-3xl font-black text-slate-800">
+              <!-- Populated by JS -->
+            </h2>
+          </div>
+
+          <!-- Toggle Detective Body Clues Drawer Button -->
+          <button
+            id="clue-toggle-btn"
+            onclick="toggleClueDrawer()"
+            class="liquid-pill px-4 py-2.5 rounded-2xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 cursor-pointer self-start md:self-auto"
+          >
+            <span>🔍</span>
+            <span>偵探身體線索提示</span>
+            <span id="clue-chevron" class="text-xs transition-transform duration-300">▼</span>
+          </button>
+        </div>
+
+        <!-- Scenario Story Text (Clean High-Contrast Dark Slate) -->
+        <div class="mt-4 sm:mt-5">
+          <p id="scene-story" class="story-block text-xl sm:text-2xl md:text-[26px] font-bold text-slate-800">
+            <!-- Populated by JS -->
+          </p>
+        </div>
+
+        <!-- Collapsible Detective Body Clues Drawer -->
+        <div id="clue-drawer" class="hidden mt-4 pt-4 border-t border-slate-300/70 animate-pop">
+          <div class="rounded-2xl p-4 sm:p-5 bg-amber-500/10 border border-amber-600/30 flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-amber-400/25 border border-amber-600/35 flex items-center justify-center text-2xl shrink-0">
+              🕵️
+            </div>
+            <div>
+              <div class="text-xs sm:text-sm font-black text-amber-800 tracking-wider mb-1">
+                🔍 放大鏡身體訊號
+              </div>
+              <p id="scene-clues" class="story-block text-lg sm:text-xl font-bold text-slate-800">
+                <!-- Populated by JS -->
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Big Action Trigger: 3, 2, 1, 按按鈕！ -->
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <button
+            onclick="startCountdown()"
+            class="specular-sweep relative overflow-hidden w-full sm:w-auto px-7 py-4 rounded-2xl text-lg sm:text-xl font-black text-slate-900 bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 border border-amber-500/50 shadow-[0_10px_24px_rgba(217,119,6,0.22)] hover:scale-105 active:scale-95 transition-transform duration-300 cursor-pointer flex items-center justify-center gap-2.5"
+          >
+            <span class="text-2xl">⏱️</span>
+            <span>3、2、1，按按鈕！</span>
+          </button>
+
+          <span class="text-xs sm:text-sm text-slate-600 font-bold text-center">
+            （全班倒數後同時比出左右手動作！）
+          </span>
+        </div>
+      </section>
+
+      <!-- Two-Hand Control Console -->
+      <section class="liquid-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+            <span>🎛️</span>
+            <span>萊莉的雙手控制台</span>
+          </h3>
+          <div class="flex items-center gap-2">
+            <span class="text-xs sm:text-sm text-slate-600 font-bold">
+              點選下方情緒放入左右手
+            </span>
+            <button
+              onclick="clearHands()"
+              class="liquid-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              🔄 清除重選
+            </button>
+          </div>
+        </div>
+
+        <!-- Left Hand & Right Hand Glowing Slots -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <!-- Left Hand Slot -->
+          <div
+            id="slot-left"
+            onclick="setActiveHand('left')"
+            class="hand-slot slot-focused liquid-glass-elevated rounded-3xl p-5 cursor-pointer flex flex-col items-center justify-center min-h-[185px] sm:min-h-[210px] text-center"
+          >
+            <div class="w-full flex items-center justify-between mb-2">
+              <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-white/80 border border-slate-300 text-slate-800">
+                🤚 左手按鈕
+              </span>
+              <span id="left-active-badge" class="text-xs font-black text-amber-900 bg-amber-400/30 px-2.5 py-0.5 rounded-full border border-amber-500/45">
+                目前選擇中
+              </span>
+            </div>
+            <div id="slot-left-content" class="flex-1 flex flex-col items-center justify-center py-2">
+              <div class="text-4xl sm:text-5xl opacity-45 mb-2">🤚</div>
+              <p class="text-base sm:text-lg font-bold text-slate-500">
+                請選擇左手情緒
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Hand Slot -->
+          <div
+            id="slot-right"
+            onclick="setActiveHand('right')"
+            class="hand-slot liquid-glass-elevated rounded-3xl p-5 cursor-pointer flex flex-col items-center justify-center min-h-[185px] sm:min-h-[210px] text-center"
+          >
+            <div class="w-full flex items-center justify-between mb-2">
+              <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-white/80 border border-slate-300 text-slate-800">
+                ✋ 右手按鈕
+              </span>
+              <span id="right-active-badge" class="hidden text-xs font-black text-amber-900 bg-amber-400/30 px-2.5 py-0.5 rounded-full border border-amber-500/45">
+                目前選擇中
+              </span>
+            </div>
+            <div id="slot-right-content" class="flex-1 flex flex-col items-center justify-center py-2">
+              <div class="text-4xl sm:text-5xl opacity-45 mb-2">✋</div>
+              <p class="text-base sm:text-lg font-bold text-slate-500">
+                請選擇右手情緒
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9-Emotion Glass Dock -->
+        <div class="pt-1">
+          <div id="emotion-dock" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Reveal Button Bar -->
+        <div class="flex flex-col items-center justify-center pt-2 gap-3">
+          <button
+            id="reveal-btn"
+            onclick="revealConsoleAnswer()"
+            class="specular-sweep relative overflow-hidden w-full sm:w-auto px-8 py-4 rounded-2xl text-lg sm:text-xl font-black text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 border border-white/70 shadow-[0_12px_28px_rgba(99,102,241,0.32)] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer flex items-center justify-center gap-2.5"
+          >
+            <span class="text-2xl">✨</span>
+            <span>揭曉大腦控制台</span>
+          </button>
+
+          <!-- Inline Gentle Prompt if fewer than 2 hands selected -->
+          <div id="selection-hint" class="hidden text-sm sm:text-base font-bold text-amber-900 bg-amber-400/25 border border-amber-500/45 px-4 py-2 rounded-2xl animate-pop">
+            💡 請先幫左手和右手各選一個情緒哦！
+          </div>
+        </div>
+
+        <!-- Answer Reveal Result Panel -->
+        <div id="reveal-panel" class="hidden mt-2 rounded-3xl p-5 sm:p-6 liquid-glass-elevated border-2 border-slate-300/90 animate-pop">
+          <!-- Populated dynamically on reveal -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODE 3: 雙手拉霸機 (Random Combo Challenge)               -->
+    <!-- ========================================================= -->
+    <main id="view-slot" class="hidden flex-col gap-5">
+      <section class="liquid-glass-elevated rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center gap-6">
+        <div>
+          <span class="px-4 py-1.5 rounded-full text-sm font-black bg-white/80 border border-slate-300 text-slate-800 inline-flex items-center gap-1.5 mb-2">
+            <span>🎰</span>
+            <span>複合情緒大挑戰</span>
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800">
+            雙手情緒拉霸機
+          </h2>
+          <p class="text-slate-600 text-sm sm:text-base font-medium mt-1">
+            轉出兩種心情，考考大家什麼時候會這樣！
+          </p>
+        </div>
+
+        <!-- Two-Reel Spinner -->
+        <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Reel 1: Left Hand -->
+          <div class="liquid-glass rounded-3xl p-6 flex flex-col items-center justify-center min-h-[270px] border border-slate-300/85">
+            <span class="px-3.5 py-1 rounded-full text-sm font-black bg-white/80 border border-slate-300 text-slate-800 mb-4">
+              🤚 左手單手動作
+            </span>
+            <div id="reel-left-box" class="flex flex-col items-center justify-center transition-all">
+              <!-- Initialized by JS with portrait -->
+            </div>
+          </div>
+
+          <!-- Reel 2: Right Hand -->
+          <div class="liquid-glass rounded-3xl p-6 flex flex-col items-center justify-center min-h-[270px] border border-slate-300/85">
+            <span class="px-3.5 py-1 rounded-full text-sm font-black bg-white/80 border border-slate-300 text-slate-800 mb-4">
+              ✋ 右手單手動作
+            </span>
+            <div id="reel-right-box" class="flex flex-col items-center justify-center transition-all">
+              <!-- Initialized by JS with portrait -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Spin Trigger Button -->
+        <button
+          id="spin-btn"
+          onclick="spinSlotMachine()"
+          class="specular-sweep relative overflow-hidden px-9 py-4 rounded-2xl text-xl sm:text-2xl font-black text-slate-900 bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-300 border border-teal-500/45 shadow-[0_12px_28px_rgba(13,148,136,0.22)] hover:scale-105 active:scale-95 transition-transform duration-300 cursor-pointer flex items-center gap-3"
+        >
+          <span class="text-2xl">🎲</span>
+          <span>轉動雙手拉霸</span>
+        </button>
+
+        <!-- Classroom Discussion Prompt Banner -->
+        <div id="slot-prompt-banner" class="w-full max-w-3xl rounded-3xl p-5 bg-white/75 border border-slate-300/85 shadow-sm">
+          <p class="story-block text-lg sm:text-xl md:text-2xl font-black text-slate-800">
+            💬「什麼時候會同時出現這兩種心情？大家一起用雙手比出來！」
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- OVERLAY 1: Spotlight Modal for Dictionary Practice        -->
+  <!-- ========================================================= -->
+  <div
+    id="character-modal"
+    onclick="closeCharacterModal(event)"
+    class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4"
+  >
+    <div
+      id="character-modal-card"
+      onclick="event.stopPropagation()"
+      class="liquid-glass-elevated rounded-[36px] max-w-lg w-full p-6 sm:p-8 text-center relative animate-pop border-2 border-white"
+    >
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- OVERLAY 2: Fullscreen 3-2-1 Action Countdown Overlay      -->
+  <!-- ========================================================= -->
+  <div
+    id="countdown-overlay"
+    class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center"
+  >
+    <div class="relative flex items-center justify-center">
+      <div id="countdown-pulse-ring" class="absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full border-4 border-white/85"></div>
+      <div
+        id="countdown-circle"
+        class="w-48 h-48 sm:w-64 sm:h-64 rounded-full liquid-glass-elevated flex items-center justify-center border-4 border-white shadow-[0_0_60px_rgba(255,255,255,0.45)]"
+      >
+        <span id="countdown-number" class="text-7xl sm:text-9xl font-black text-slate-800">3</span>
+      </div>
+    </div>
+    <p id="countdown-subtext" class="mt-8 text-2xl sm:text-4xl font-black text-white drop-shadow-md tracking-wider">
+      準備好你的左右手……
+    </p>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. DATA DEFINITIONS (9 Emotions, Single-Hand Gestures & Crop Coords)
+       ===================================================================== */
+    const EMOTIONS = [
+      {
+        id: '樂樂',
+        rubyName: '<ruby>樂<rt>ㄌㄜˋ</rt></ruby><ruby>樂<rt>ㄌㄜˋ</rt></ruby>',
+        en: 'Joy',
+        textColor: '#B45309',
+        orbColor: '#FDE68A',
+        tintBg: 'rgba(251, 191, 36, 0.16)',
+        borderTint: 'rgba(180, 83, 9, 0.32)',
+        icon: '🌟',
+        handEmoji: '👍',
+        gestureTitle: '單手比讚高舉',
+        gestureDesc: '單手比出大大的讚並往上舉高高，像得分一樣開心！',
+        faceCue: '嘴角笑嘻嘻',
+        spritePos: { left: '-4.9%', top: '-4.9%' }
+      },
+      {
+        id: '憂憂',
+        rubyName: '<ruby>憂<rt>ㄧㄡ</rt></ruby><ruby>憂<rt>ㄧㄡ</rt></ruby>',
+        en: 'Sadness',
+        textColor: '#1D4ED8',
+        orbColor: '#BAE6FD',
+        tintBg: 'rgba(56, 189, 248, 0.15)',
+        borderTint: 'rgba(29, 78, 216, 0.30)',
+        icon: '💧',
+        handEmoji: '🫳',
+        gestureTitle: '單手垂頭喪氣',
+        gestureDesc: '單手手臂無力往下垂、手指軟趴趴垂下來，像沒電的小花。',
+        faceCue: '肩膀垂下來',
+        spritePos: { left: '-140.8%', top: '-4.9%' }
+      },
+      {
+        id: '厭厭',
+        rubyName: '<ruby>厭<rt>ㄧㄢˋ</rt></ruby><ruby>厭<rt>ㄧㄢˋ</rt></ruby>',
+        en: 'Disgust',
+        textColor: '#047857',
+        orbColor: '#A7F3D0',
+        tintBg: 'rgba(52, 211, 153, 0.15)',
+        borderTint: 'rgba(4, 120, 87, 0.30)',
+        icon: '🥦',
+        handEmoji: '🖐️',
+        gestureTitle: '單手手掌往前推',
+        gestureDesc: '單手手掌朝前做出「不要不要、快走開」的拒絕手勢。',
+        faceCue: '臉轉開皺鼻子',
+        spritePos: { left: '-276.8%', top: '-4.9%' }
+      },
+      {
+        id: '怒怒',
+        rubyName: '<ruby>怒<rt>ㄋㄨˋ</rt></ruby><ruby>怒<rt>ㄋㄨˋ</rt></ruby>',
+        en: 'Anger',
+        textColor: '#B91C1C',
+        orbColor: '#FECACA',
+        tintBg: 'rgba(248, 113, 113, 0.15)',
+        borderTint: 'rgba(185, 28, 28, 0.30)',
+        icon: '🔥',
+        handEmoji: '✊',
+        gestureTitle: '單手握緊拳頭',
+        gestureDesc: '單手用力握緊小拳頭放在胸前，像頭頂快要冒火。',
+        faceCue: '眉毛皺起來',
+        spritePos: { left: '-412.7%', top: '-4.9%' }
+      },
+      {
+        id: '驚驚',
+        rubyName: '<ruby>驚<rt>ㄐㄧㄥ</rt></ruby><ruby>驚<rt>ㄐㄧㄥ</rt></ruby>',
+        en: 'Fear',
+        textColor: '#6D28D9',
+        orbColor: '#DDD6FE',
+        tintBg: 'rgba(167, 139, 250, 0.16)',
+        borderTint: 'rgba(109, 40, 217, 0.30)',
+        icon: '⚡',
+        handEmoji: '🫨',
+        gestureTitle: '單手摸胸口發抖',
+        gestureDesc: '單手貼在胸口輕輕發抖，感覺心臟砰砰跳好緊張。',
+        faceCue: '眼睛睜大大',
+        spritePos: { left: '-548.7%', top: '-4.9%' }
+      },
+      {
+        id: '阿焦',
+        rubyName: '<ruby>阿<rt>ㄚ</rt></ruby><ruby>焦<rt>ㄐㄧㄠ</rt></ruby>',
+        en: 'Anxiety',
+        textColor: '#C2410C',
+        orbColor: '#FED7AA',
+        tintBg: 'rgba(251, 146, 60, 0.16)',
+        borderTint: 'rgba(194, 65, 12, 0.30)',
+        icon: '🌪️',
+        handEmoji: '🤏',
+        gestureTitle: '單手捏衣領緊張',
+        gestureDesc: '單手輕輕捏住自己的衣領或袖口，焦急地東張西望。',
+        faceCue: '心跳砰砰跳',
+        spritePos: { left: '-4.9%', top: '-142.2%' }
+      },
+      {
+        id: '阿羞',
+        rubyName: '<ruby>阿<rt>ㄚ</rt></ruby><ruby>羞<rt>ㄒㄧㄡ</rt></ruby>',
+        en: 'Embarrassment',
+        textColor: '#BE185D',
+        orbColor: '#FBCFE8',
+        tintBg: 'rgba(244, 114, 182, 0.16)',
+        borderTint: 'rgba(190, 24, 93, 0.30)',
+        icon: '🍑',
+        handEmoji: '🫣',
+        gestureTitle: '單手遮住半邊臉',
+        gestureDesc: '單手手掌遮住半張臉或眼睛，害羞臉紅紅想躲起來。',
+        faceCue: '臉頰紅通通',
+        spritePos: { left: '-140.8%', top: '-142.2%' }
+      },
+      {
+        id: '阿慕',
+        rubyName: '<ruby>阿<rt>ㄚ</rt></ruby><ruby>慕<rt>ㄇㄨˋ</rt></ruby>',
+        en: 'Envy',
+        textColor: '#0F766E',
+        orbColor: '#99F6E4',
+        tintBg: 'rgba(45, 212, 191, 0.15)',
+        borderTint: 'rgba(15, 118, 110, 0.30)',
+        icon: '✨',
+        handEmoji: '🤩',
+        gestureTitle: '單手托下巴眨眼',
+        gestureDesc: '單手托著下巴、眼睛亮晶晶看著別人，覺得好羨慕。',
+        faceCue: '一直盯著看',
+        spritePos: { left: '-276.8%', top: '-142.2%' }
+      },
+      {
+        id: '阿廢',
+        rubyName: '<ruby>阿<rt>ㄚ</rt></ruby><ruby>廢<rt>ㄈㄟˋ</rt></ruby>',
+        en: 'Ennui',
+        textColor: '#4338CA',
+        orbColor: '#C7D2FE',
+        tintBg: 'rgba(129, 140, 248, 0.16)',
+        borderTint: 'rgba(67, 56, 202, 0.30)',
+        icon: '🛋️',
+        handEmoji: '🫠',
+        gestureTitle: '單手擺爛揮揮手',
+        gestureDesc: '單手軟綿綿地揮一下手、手腕垂下，一副「隨便啦、不想動」的樣子。',
+        faceCue: '整個人沒力氣',
+        spritePos: { left: '-412.7%', top: '-142.2%' }
+      }
+    ];
+
+    const STORAGE_KEY_SHEET = 'riley_character_sheet_v1';
+    let customSheetSrc = null; // Holds DataURL if imported/cached, or '情緒角色們.png' if detected
+    let hasLoadedSpriteSheet = false;
+
+    const VECTOR_SVGS = {
+      '樂樂': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <radialGradient id="joyBg" cx="50%" cy="40%" r="65%"><stop offset="0%" stop-color="#FEF9C3"/><stop offset="60%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F59E0B"/></radialGradient>
+          <radialGradient id="joySkin" cx="45%" cy="35%" r="65%"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="100%" stop-color="#FDE68A"/></radialGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#joyBg)"/>
+        <path d="M55 220 L65 155 Q100 165 135 155 L145 220 Z" fill="#A3E635"/>
+        <path d="M58 65 Q65 22 110 24 Q148 28 148 75 Q138 55 120 50 Q92 48 58 65 Z" fill="#2563EB"/>
+        <ellipse cx="100" cy="100" rx="42" ry="48" fill="url(#joySkin)"/>
+        <path d="M56 88 Q62 24 114 26 Q146 32 146 82 Q132 52 108 46 Q82 46 56 88 Z" fill="#1D4ED8"/>
+        <path d="M72 34 L88 18 L94 35 L112 20 L114 38" fill="#3B82F6"/>
+        <circle cx="84" cy="94" r="11" fill="#FFF"/><circle cx="116" cy="94" r="11" fill="#FFF"/>
+        <circle cx="85" cy="94" r="6.5" fill="#2563EB"/><circle cx="115" cy="94" r="6.5" fill="#2563EB"/>
+        <circle cx="87" cy="91" r="2.5" fill="#FFF"/><circle cx="117" cy="91" r="2.5" fill="#FFF"/>
+        <path d="M74 78 Q84 72 93 78" stroke="#1E3A8A" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M107 78 Q116 72 126 78" stroke="#1E3A8A" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M80 116 Q100 138 120 116 Z" fill="#F43F5E"/>
+        <path d="M84 117 Q100 123 116 117 Z" fill="#FFF"/>
+      </svg>`,
+      '憂憂': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <linearGradient id="sadBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EFF6FF"/><stop offset="100%" stop-color="#BFDBFE"/></linearGradient>
+          <radialGradient id="sadSkin" cx="45%" cy="35%" r="65%"><stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#2563EB"/></radialGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#sadBg)"/>
+        <path d="M42 220 Q45 150 100 148 Q155 150 158 220 Z" fill="#DBEAFE"/>
+        <rect x="66" y="138" width="68" height="26" rx="12" fill="#BFDBFE" stroke="#93C5FD" stroke-width="2"/>
+        <circle cx="100" cy="96" r="46" fill="url(#sadSkin)"/>
+        <path d="M52 102 Q50 38 104 38 Q150 40 148 98 Q134 62 104 56 Q72 64 56 135 Q48 122 52 102 Z" fill="#1E3A8A"/>
+        <circle cx="81" cy="96" r="18" fill="#EFF6FF" fill-opacity="0.45" stroke="#1E1B4B" stroke-width="4.5"/>
+        <circle cx="119" cy="96" r="18" fill="#EFF6FF" fill-opacity="0.45" stroke="#1E1B4B" stroke-width="4.5"/>
+        <line x1="99" y1="95" x2="101" y2="95" stroke="#1E1B4B" stroke-width="4.5"/>
+        <circle cx="82" cy="98" r="6" fill="#1E3A8A"/><circle cx="118" cy="98" r="6" fill="#1E3A8A"/>
+        <circle cx="84" cy="95" r="2" fill="#FFF"/><circle cx="120" cy="95" r="2" fill="#FFF"/>
+        <path d="M68 82 Q81 74 92 84" stroke="#172554" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M108 84 Q119 74 132 82" stroke="#172554" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M88 124 Q100 116 112 124" stroke="#172554" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      </svg>`,
+      '厭厭': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <radialGradient id="disBg" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#DCFCE7"/><stop offset="100%" stop-color="#4ADE80"/></radialGradient>
+          <radialGradient id="disSkin" cx="45%" cy="35%" r="65%"><stop offset="0%" stop-color="#BBF7D0"/><stop offset="100%" stop-color="#4ADE80"/></radialGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#disBg)"/>
+        <path d="M64 220 L74 156 L126 156 L136 220 Z" fill="#22C55E"/>
+        <path d="M72 152 Q100 166 128 152 L122 166 Q100 176 78 166 Z" fill="#D946EF"/>
+        <path d="M52 122 Q48 36 100 34 Q152 36 148 122 Q132 95 100 95 Q68 95 52 122 Z" fill="#15803D"/>
+        <ellipse cx="100" cy="102" rx="40" ry="44" fill="url(#disSkin)"/>
+        <path d="M54 96 Q58 34 104 34 Q146 36 146 96 Q130 62 100 58 Q74 62 54 96 Z" fill="#166534"/>
+        <ellipse cx="83" cy="96" rx="11" ry="9" fill="#FFF"/><ellipse cx="117" cy="96" rx="11" ry="9" fill="#FFF"/>
+        <circle cx="80" cy="96" r="5.5" fill="#15803D"/><circle cx="114" cy="96" r="5.5" fill="#15803D"/>
+        <path d="M70 84 L62 79 M72 88 L63 85" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M130 84 L138 79 M128 88 L137 85" stroke="#14532D" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M72 80 Q84 84 93 78" stroke="#14532D" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M107 76 Q118 70 128 78" stroke="#14532D" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M86 124 Q100 115 114 124 Q108 134 92 134 Z" fill="#991B1B"/>
+        <path d="M93 128 Q102 138 110 128 Z" fill="#FB7185"/>
+      </svg>`,
+      '怒怒': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <radialGradient id="angBg" cx="50%" cy="40%" r="65%"><stop offset="0%" stop-color="#FEE2E2"/><stop offset="100%" stop-color="#F87171"/></radialGradient>
+          <linearGradient id="angSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EF4444"/><stop offset="100%" stop-color="#B91C1C"/></linearGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#angBg)"/>
+        <path d="M62 58 Q58 20 76 36 Q86 8 100 32 Q114 8 124 36 Q142 20 138 58 Z" fill="#FACC15"/>
+        <path d="M72 58 Q74 32 88 44 Q100 22 112 44 Q126 32 128 58 Z" fill="#FB923C"/>
+        <rect x="44" y="156" width="112" height="64" rx="12" fill="#F8FAFC"/>
+        <polygon points="94,158 106,158 110,220 90,220" fill="#DC2626"/>
+        <rect x="56" y="54" width="88" height="106" rx="18" fill="url(#angSkin)"/>
+        <circle cx="80" cy="96" r="13" fill="#FFF"/><circle cx="120" cy="96" r="13" fill="#FFF"/>
+        <circle cx="82" cy="96" r="5" fill="#450A0A"/><circle cx="118" cy="96" r="5" fill="#450A0A"/>
+        <path d="M64 78 L98 92 L136 78" stroke="#7F1D1D" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="72" y="116" width="56" height="32" rx="10" fill="#450A0A"/>
+        <rect x="76" y="116" width="48" height="8" rx="3" fill="#FFF"/>
+        <rect x="76" y="140" width="48" height="8" rx="3" fill="#FFF"/>
+      </svg>`,
+      '驚驚': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <linearGradient id="fearBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F5F3FF"/><stop offset="100%" stop-color="#DDD6FE"/></linearGradient>
+          <linearGradient id="fearSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#C084FC"/><stop offset="100%" stop-color="#9333EA"/></linearGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#fearBg)"/>
+        <path d="M66 220 L74 156 L126 156 L134 220 Z" fill="#6366F1"/>
+        <polygon points="100,158 84,150 84,168" fill="#BE185D"/>
+        <polygon points="100,158 116,150 116,168" fill="#BE185D"/>
+        <circle cx="100" cy="159" r="5" fill="#9D174D"/>
+        <path d="M100 42 C96 18, 72 18, 76 34 C80 44, 92 36, 86 26" stroke="#3B0764" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <rect x="78" y="46" width="44" height="110" rx="22" fill="url(#fearSkin)"/>
+        <ellipse cx="118" cy="102" rx="20" ry="9" fill="#A855F7"/>
+        <circle cx="86" cy="76" r="15" fill="#FFF" stroke="#7E22CE" stroke-width="2"/><circle cx="114" cy="76" r="15" fill="#FFF" stroke="#7E22CE" stroke-width="2"/>
+        <circle cx="86" cy="76" r="5" fill="#3B0764"/><circle cx="114" cy="76" r="5" fill="#3B0764"/>
+        <path d="M72 56 Q86 48 96 58" stroke="#3B0764" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M104 58 Q114 48 128 56" stroke="#3B0764" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M84 128 Q100 120 114 130 Q100 142 84 128 Z" fill="#581C87"/>
+      </svg>`,
+      '阿焦': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <radialGradient id="anxBg" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#FFF7ED"/><stop offset="100%" stop-color="#FED7AA"/></radialGradient>
+          <linearGradient id="anxSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FB923C"/><stop offset="100%" stop-color="#EA580C"/></linearGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#anxBg)"/>
+        <path d="M74 62 L64 16 L84 36 L94 10 L104 36 L116 12 L124 38 L138 18 L126 62 Z" fill="#C2410C"/>
+        <rect x="76" y="156" width="48" height="64" rx="10" fill="#FFF"/>
+        <rect x="76" y="166" width="48" height="10" fill="#FB923C"/><rect x="76" y="186" width="48" height="10" fill="#FB923C"/><rect x="76" y="206" width="48" height="10" fill="#FB923C"/>
+        <rect x="88" y="132" width="24" height="28" fill="#EA580C"/>
+        <rect x="46" y="102" width="108" height="38" rx="19" fill="url(#anxSkin)"/>
+        <circle cx="80" cy="84" r="20" fill="#FFF" stroke="#EA580C" stroke-width="2.5"/><circle cx="120" cy="84" r="20" fill="#FFF" stroke="#EA580C" stroke-width="2.5"/>
+        <circle cx="80" cy="84" r="7.5" fill="#0D9488"/><circle cx="120" cy="84" r="7.5" fill="#0D9488"/>
+        <circle cx="80" cy="84" r="3.5" fill="#111827"/><circle cx="120" cy="84" r="3.5" fill="#111827"/>
+        <path d="M62 62 Q78 54 92 64" stroke="#7C2D12" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <path d="M108 64 Q122 54 138 62" stroke="#7C2D12" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <path d="M60 124 Q100 110 140 124 Q134 134 100 126 Q66 134 60 124 Z" fill="#7C2D12"/>
+        <rect x="76" y="116" width="10" height="7" rx="2" fill="#FFF"/><rect x="95" y="114" width="10" height="7" rx="2" fill="#FFF"/><rect x="114" y="116" width="10" height="7" rx="2" fill="#FFF"/>
+      </svg>`,
+      '阿羞': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <linearGradient id="embBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDF2F8"/><stop offset="100%" stop-color="#FBCFE8"/></linearGradient>
+          <radialGradient id="embNose" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#F9A8D4"/><stop offset="100%" stop-color="#EC4899"/></radialGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#embBg)"/>
+        <path d="M32 220 Q28 54 100 46 Q172 54 168 220 Z" fill="#A78BFA"/>
+        <ellipse cx="100" cy="112" rx="48" ry="52" fill="#7C3AED"/>
+        <ellipse cx="100" cy="108" rx="40" ry="44" fill="#F472B6"/>
+        <path d="M74 72 L84 58 L92 70 L102 56 L110 70 L122 60 L126 74 Z" fill="#BE185D"/>
+        <circle cx="86" cy="84" r="10" fill="#FFF"/><circle cx="114" cy="84" r="10" fill="#FFF"/>
+        <circle cx="86" cy="85" r="5" fill="#831843"/><circle cx="114" cy="85" r="5" fill="#831843"/>
+        <path d="M74 72 Q86 67 94 74" stroke="#831843" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M106 74 Q114 67 126 72" stroke="#831843" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="100" cy="122" rx="34" ry="28" fill="url(#embNose)"/>
+        <line x1="86" y1="162" x2="86" y2="205" stroke="#DDD6FE" stroke-width="4" stroke-linecap="round"/>
+        <line x1="114" y1="162" x2="114" y2="205" stroke="#DDD6FE" stroke-width="4" stroke-linecap="round"/>
+      </svg>`,
+      '阿慕': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <radialGradient id="envBg" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#F0FDFA"/><stop offset="100%" stop-color="#99F6E4"/></radialGradient>
+          <radialGradient id="envSkin" cx="45%" cy="35%" r="65%"><stop offset="0%" stop-color="#5EEAD4"/><stop offset="100%" stop-color="#14B8A6"/></radialGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#envBg)"/>
+        <path d="M72 220 L80 162 L120 162 L128 220 Z" fill="#8B5CF6"/>
+        <path d="M40 128 Q36 42 100 38 Q164 42 160 128 Q144 106 100 106 Q56 106 40 128 Z" fill="#115E59"/>
+        <ellipse cx="100" cy="106" rx="48" ry="44" fill="url(#envSkin)"/>
+        <path d="M44 104 Q48 38 100 38 Q152 38 156 104 Q136 62 100 58 Q64 62 44 104 Z" fill="#0F766E"/>
+        <circle cx="80" cy="96" r="18" fill="#1E1B4B"/><circle cx="120" cy="96" r="18" fill="#1E1B4B"/>
+        <circle cx="75" cy="90" r="6" fill="#FFF"/><circle cx="115" cy="90" r="6" fill="#FFF"/>
+        <circle cx="86" cy="101" r="3.5" fill="#FDE047"/><circle cx="126" cy="101" r="3.5" fill="#FDE047"/>
+        <ellipse cx="62" cy="114" rx="8" ry="5" fill="#F472B6" fill-opacity="0.55"/>
+        <ellipse cx="138" cy="114" rx="8" ry="5" fill="#F472B6" fill-opacity="0.55"/>
+        <path d="M88 128 Q100 138 112 128 Q100 122 88 128 Z" fill="#991B1B"/>
+      </svg>`,
+      '阿廢': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+        <defs>
+          <linearGradient id="ennBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#EEF2FF"/><stop offset="100%" stop-color="#C7D2FE"/></linearGradient>
+          <linearGradient id="ennSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#A5B4FC"/><stop offset="100%" stop-color="#6366F1"/></linearGradient>
+        </defs>
+        <rect width="200" height="220" fill="url(#ennBg)"/>
+        <path d="M96 220 L102 125 L134 125 L140 220 Z" fill="#3730A3"/>
+        <path d="M46 92 C46 44, 152 44, 152 96 C152 124, 118 128, 94 114 L54 118 C46 112, 46 102, 46 92 Z" fill="url(#ennSkin)"/>
+        <path d="M48 86 Q44 134 52 178 L86 178 Q82 126 84 86 Q116 74 148 92 Q144 44 96 44 Q52 44 48 86 Z" fill="#312E81"/>
+        <ellipse cx="88" cy="84" rx="10" ry="7" fill="#FFF"/>
+        <circle cx="88" cy="85" r="4" fill="#1E1B4B"/>
+        <rect x="76" y="75" width="24" height="8" fill="#6366F1"/>
+        <path d="M116 104 Q126 98 134 106" stroke="#1E1B4B" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      </svg>`
+    };
+
+    function getVectorDataUrl(emotionId) {
+      const svg = VECTOR_SVGS[emotionId] || VECTOR_SVGS['樂樂'];
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function renderCharacterAvatarHtml(em, sizeClasses, roundedClass = 'rounded-2xl', borderClass = 'border-2 border-white') {
+      if (hasLoadedSpriteSheet && customSheetSrc) {
+        return `
+          <div
+            class="${sizeClasses} ${roundedClass} ${borderClass} char-sprite-frame shrink-0"
+            style="box-shadow: 0 8px 20px ${em.tintBg};"
+          >
+            <img
+              src="${customSheetSrc}"
+              alt="${em.id}"
+              class="char-sprite-img"
+              style="left: ${em.spritePos.left}; top: ${em.spritePos.top};"
+            />
+          </div>
+        `;
+      }
+      return `
+        <div
+          class="${sizeClasses} ${roundedClass} ${borderClass} char-sprite-frame shrink-0"
+          style="box-shadow: 0 8px 20px ${em.tintBg};"
+        >
+          <img
+            src="${getVectorDataUrl(em.id)}"
+            alt="${em.id}"
+            class="char-vector-img"
+          />
+        </div>
+      `;
+    }
+
+    function updateImportButtonsUI() {
+      const headerLabel = document.getElementById('import-header-label');
+      const dictLabel = document.getElementById('import-dict-label');
+      const resetBtn = document.getElementById('reset-sheet-btn');
+
+      if (hasLoadedSpriteSheet) {
+        if (headerLabel) headerLabel.textContent = '已載入角色圖 ✓';
+        if (dictLabel) dictLabel.textContent = '更換角色圖片（已載入 ✓）';
+        if (resetBtn) resetBtn.classList.remove('hidden');
+      } else {
+        if (headerLabel) headerLabel.textContent = '匯入角色圖';
+        if (dictLabel) dictLabel.textContent = '載入角色圖片（情緒角色們.png）';
+        if (resetBtn) resetBtn.classList.add('hidden');
+      }
+    }
+
+    function refreshAllCharacterViews() {
+      updateImportButtonsUI();
+      renderDictionary();
+      renderEmotionDock();
+      updateHandSlotsUI();
+      const leftBox = document.getElementById('reel-left-box');
+      const rightBox = document.getElementById('reel-right-box');
+      if (leftBox && leftBox.dataset.emId) {
+        const emL = EMOTIONS.find((e) => e.id === leftBox.dataset.emId) || EMOTIONS[0];
+        renderSlotReelCard(leftBox, emL, false);
+      }
+      if (rightBox && rightBox.dataset.emId) {
+        const emR = EMOTIONS.find((e) => e.id === rightBox.dataset.emId) || EMOTIONS[4];
+        renderSlotReelCard(rightBox, emR, false);
+      }
+      const revealPanel = document.getElementById('reveal-panel');
+      if (revealPanel && !revealPanel.classList.contains('hidden')) {
+        revealConsoleAnswer();
+      }
+    }
+
+    function triggerSheetUpload() {
+      playSound('tap');
+      document.getElementById('sheet-file-input').click();
+    }
+
+    function processImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        const dataUrl = evt.target.result;
+        customSheetSrc = dataUrl;
+        hasLoadedSpriteSheet = true;
+        try {
+          localStorage.setItem(STORAGE_KEY_SHEET, dataUrl);
+        } catch (err) {
+          // Ignore quota exceeded if image is huge; still works in memory for current session
+        }
+        playSound('victory');
+        launchConfetti(60);
+        refreshAllCharacterViews();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleSheetFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (file) {
+        processImageFile(file);
+      }
+      event.target.value = '';
+    }
+
+    function resetCharacterSheet() {
+      playSound('tap');
+      customSheetSrc = null;
+      hasLoadedSpriteSheet = false;
+      try {
+        localStorage.removeItem(STORAGE_KEY_SHEET);
+      } catch (err) {}
+      refreshAllCharacterViews();
+    }
+
+    function initCharacterSprites(onReady) {
+      // 1. Check localStorage cache first
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_SHEET);
+        if (cached) {
+          customSheetSrc = cached;
+          hasLoadedSpriteSheet = true;
+          updateImportButtonsUI();
+          if (onReady) onReady();
+          return;
+        }
+      } catch (err) {}
+
+      // 2. Probe local folder '情緒角色們.png' without touching canvas (zero CORS taint!)
+      const probeImg = new Image();
+      probeImg.onload = function () {
+        customSheetSrc = '情緒角色們.png';
+        hasLoadedSpriteSheet = true;
+        updateImportButtonsUI();
+        if (onReady) onReady();
+      };
+      probeImg.onerror = function () {
+        // 3. Gracefully use rich built-in character vector portraits
+        customSheetSrc = null;
+        hasLoadedSpriteSheet = false;
+        updateImportButtonsUI();
+        if (onReady) onReady();
+      };
+      probeImg.src = '情緒角色們.png';
+    }
+
+    // Enable drag-and-drop image import anywhere on the page
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      document.getElementById('drag-overlay').classList.remove('hidden');
+    });
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        document.getElementById('drag-overlay').classList.add('hidden');
+      }
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      document.getElementById('drag-overlay').classList.add('hidden');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        processImageFile(file);
+      }
+    });
+
+    const SCENARIOS = [
+      {
+        id: 1,
+        shortTitle: '第 1 幕：打翻早餐',
+        title: '第 1 幕：打翻早餐',
+        story:
+          '一早萊莉起得很慢，吃早餐時不小心把牛奶打翻在衣服上，媽媽一直催促她出門，她氣呼呼地上學去了。',
+        clues:
+          '身體熱熱的、眉頭皺起來、心跳加快',
+        validEmotions: ['怒怒', '阿焦'],
+        explanation:
+          '牛奶打翻讓人覺得很生氣（<span style="color:#B91C1C"><ruby>怒<rt>ㄋㄨˋ</rt></ruby><ruby>怒<rt>ㄋㄨˋ</rt></ruby></span>），媽媽一直催快遲到了又讓人好緊張（<span style="color:#C2410C"><ruby>阿<rt>ㄚ</rt></ruby><ruby>焦<rt>ㄐㄧㄠ</rt></ruby></span>）！'
+      },
+      {
+        id: 2,
+        shortTitle: '第 2 幕：遲到被罰',
+        title: '第 2 幕：遲到被罰',
+        story:
+          '萊莉晚到學校遲到 20 分鐘！老師生氣地讓她罰站，今天早上都不准下課，萊莉在後面站著哭泣。',
+        clues:
+          '眼淚流出來、拳頭握緊、身體發抖怕被罵',
+        validEmotions: ['怒怒', '憂憂', '驚驚'],
+        explanation:
+          '被罰站不能下課好難過（<span style="color:#1D4ED8"><ruby>憂<rt>ㄧㄡ</rt></ruby><ruby>憂<rt>ㄧㄡ</rt></ruby></span>）、生氣自己早上動作慢（<span style="color:#B91C1C"><ruby>怒<rt>ㄋㄨˋ</rt></ruby><ruby>怒<rt>ㄋㄨˋ</rt></ruby></span>），也有點害怕老師生氣（<span style="color:#6D28D9"><ruby>驚<rt>ㄐㄧㄥ</rt></ruby><ruby>驚<rt>ㄐㄧㄥ</rt></ruby></span>）！'
+      },
+      {
+        id: 3,
+        shortTitle: '第 3 幕：上台分享',
+        title: '第 3 幕：上台分享',
+        story:
+          '社會課時，老師突然點名萊莉上台分享溜冰比賽經驗，但她完全沒有準備，看著大家手心冒汗、心跳加速。',
+        clues:
+          '手心冒汗、心跳砰砰跳、臉紅紅想躲起來',
+        validEmotions: ['阿羞', '驚驚'],
+        explanation:
+          '被全班盯著看覺得害羞臉紅（<span style="color:#BE185D"><ruby>阿<rt>ㄚ</rt></ruby><ruby>羞<rt>ㄒㄧㄡ</rt></ruby></span>），突然被叫上台沒準備又讓人好緊張害怕（<span style="color:#6D28D9"><ruby>驚<rt>ㄐㄧㄥ</rt></ruby><ruby>驚<rt>ㄐㄧㄥ</rt></ruby></span>）！'
+      },
+      {
+        id: 4,
+        shortTitle: '第 4 幕：萊莉的勇氣',
+        title: '第 4 幕：萊莉的勇氣',
+        story:
+          '下課時老師走過來說：「雖然你今天遲到，但你剛剛有努力地上台分享，沒有逃避，老師覺得你很棒哦。」萊莉聽了之後嘴角微微上揚。',
+        clues:
+          '臉頰有點熱熱的、嘴角忍不住往上揚',
+        validEmotions: ['阿羞', '樂樂'],
+        explanation:
+          '被老師稱讚既有點不好意思（<span style="color:#BE185D"><ruby>阿<rt>ㄚ</rt></ruby><ruby>羞<rt>ㄒㄧㄡ</rt></ruby></span>），心裡又覺得超級開心、有成就感（<span style="color:#B45309"><ruby>樂<rt>ㄌㄜˋ</rt></ruby><ruby>樂<rt>ㄌㄜˋ</rt></ruby></span>）！'
+      },
+      {
+        id: 5,
+        shortTitle: '第 5 幕：與朋友吵架',
+        title: '第 5 幕：與朋友吵架',
+        story:
+          '喬丹最近買了一雙新的溜冰鞋，萊莉想借來穿看看但喬丹不肯，兩個人吵了起來，喬丹大聲說：「這是我的東西，你才是不講理的人！」萊莉聽了很難過。',
+        clues:
+          '好想要那雙鞋、胸口氣噗噗、心裡酸酸想哭',
+        validEmotions: ['怒怒', '阿慕', '憂憂'],
+        explanation:
+          '好想要朋友的新鞋（<span style="color:#0F766E"><ruby>阿<rt>ㄚ</rt></ruby><ruby>慕<rt>ㄇㄨˋ</rt></ruby></span>），借不到吵架氣噗噗（<span style="color:#B91C1C"><ruby>怒<rt>ㄋㄨˋ</rt></ruby><ruby>怒<rt>ㄋㄨˋ</rt></ruby></span>），被好朋友大聲罵又覺得好難過（<span style="color:#1D4ED8"><ruby>憂<rt>ㄧㄡ</rt></ruby><ruby>憂<rt>ㄧㄡ</rt></ruby></span>）！'
+      },
+      {
+        id: 6,
+        shortTitle: '第 6 幕：媽媽的關心',
+        title: '第 6 幕：媽媽的關心',
+        story:
+          '萊莉放學回家，媽媽問她今天還順利嗎？萊莉說：「今天發生很多事情，我覺得有點累。」一邊吃著晚餐一邊跟媽媽分享，心情好多了。',
+        clues:
+          '肩膀原本軟趴趴沒力氣，說完話後身體變輕鬆了',
+        validEmotions: ['阿廢', '樂樂'],
+        explanation:
+          '一整天發生好多事覺得累累無力（<span style="color:#4338CA"><ruby>阿<rt>ㄚ</rt></ruby><ruby>廢<rt>ㄈㄟˋ</rt></ruby></span>），把心裡話說給媽媽聽之後，心情變輕鬆快樂了（<span style="color:#B45309"><ruby>樂<rt>ㄌㄜˋ</rt></ruby><ruby>樂<rt>ㄌㄜˋ</rt></ruby></span>）！'
+      }
+    ];
+
+    /* =====================================================================
+       2. APPLICATION STATE
+       ===================================================================== */
+    let currentMode = 'cinema'; // 'dictionary' | 'cinema' | 'slot'
+    let soundEnabled = true;
+    let currentSceneIndex = 0;
+    let activeHand = 'left'; // 'left' | 'right'
+    let leftEmotion = null;
+    let rightEmotion = null;
+    let completedScenes = new Set();
+    let isSpinning = false;
+
+    /* =====================================================================
+       3. WEB AUDIO API SYNTHESIZER (Zero External Audio Files)
+       ===================================================================== */
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'tap') {
+          // Crystalline glass droplet tap
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(760, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'select') {
+          // Warm dual-tone glass chime
+          [523.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+            gain.gain.setValueAtTime(0.13, now + idx * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.045);
+            osc.stop(now + idx * 0.045 + 0.24);
+          });
+        } else if (type === 'clue') {
+          // Detective shimmer arpeggio
+          [440, 554.37, 659.25, 880].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.06);
+            gain.gain.setValueAtTime(0.1, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.36);
+          });
+        } else if (type === 'beep') {
+          // Countdown 3-2-1 crisp tone
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } else if (type === 'action') {
+          // Dramatic "Action!" bright fanfare
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.03);
+            gain.gain.setValueAtTime(0.18, now + i * 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.03);
+            osc.stop(now + 0.58);
+          });
+        } else if (type === 'victory') {
+          // Celebratory major 9th chord
+          [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.055);
+            gain.gain.setValueAtTime(0.15, now + i * 0.055);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.75);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.055);
+            osc.stop(now + i * 0.055 + 0.78);
+          });
+        } else if (type === 'tick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(920, now);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        }
+      } catch (e) {
+        // Ignore audio errors on restricted environments
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      if (soundEnabled) {
+        icon.textContent = '🔊';
+        label.textContent = '音效開';
+        playSound('tap');
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = '音效關';
+      }
+    }
+
+    /* =====================================================================
+       4. AMBIENT LUMINOUS MESH ORB COLOR MORPHING
+       ===================================================================== */
+    function updateAmbientOrbs(leftColor, rightColor) {
+      const orbLeft = document.getElementById('orb-left');
+      const orbRight = document.getElementById('orb-right');
+      const orbCenter = document.getElementById('orb-center');
+
+      orbLeft.style.backgroundColor = leftColor || '#facc15';
+      orbRight.style.backgroundColor = rightColor || '#38bdf8';
+      orbCenter.style.backgroundColor = leftColor && rightColor ? leftColor : '#c084fc';
+    }
+
+    /* =====================================================================
+       5. MODE SWITCHING
+       ===================================================================== */
+    function switchMode(mode) {
+      playSound('tap');
+      currentMode = mode;
+
+      ['dictionary', 'cinema', 'slot'].forEach((m) => {
+        const tab = document.getElementById(`tab-${m}`);
+        const view = document.getElementById(`view-${m}`);
+        if (m === mode) {
+          tab.classList.add('active-tab');
+          view.classList.remove('hidden');
+          view.classList.add('flex');
+        } else {
+          tab.classList.remove('active-tab');
+          view.classList.add('hidden');
+          view.classList.remove('flex');
+        }
+      });
+
+      if (mode === 'cinema') {
+        updateAmbientOrbs(leftEmotion?.orbColor, rightEmotion?.orbColor);
+      }
+    }
+
+    /* =====================================================================
+       4. AMBIENT LUMINOUS MESH ORB COLOR MORPHING
+       ===================================================================== */
+    function updateAmbientOrbs(leftOrbColor, rightOrbColor) {
+      const orbLeft = document.getElementById('orb-left');
+      const orbRight = document.getElementById('orb-right');
+      const orbCenter = document.getElementById('orb-center');
+
+      orbLeft.style.backgroundColor = leftOrbColor || '#bae6fd';
+      orbRight.style.backgroundColor = rightOrbColor || '#fde68a';
+      orbCenter.style.backgroundColor = leftOrbColor && rightOrbColor ? leftOrbColor : '#e9d5ff';
+    }
+
+    /* =====================================================================
+       6. MODE 1: 動作約定圖鑑 (Gesture Dictionary & Warm-up)
+       ===================================================================== */
+    function renderDictionary() {
+      const grid = document.getElementById('dictionary-grid');
+      grid.innerHTML = EMOTIONS.map(
+        (em) => `
+        <button
+          onclick="openCharacterModal('${em.id}')"
+          class="glass-card-interactive specular-sweep relative overflow-hidden liquid-glass rounded-3xl p-4 sm:p-5 text-left flex items-center gap-4 cursor-pointer group"
+          style="border-color: ${em.borderTint};"
+        >
+          <!-- Framed Character Portrait -->
+          <div class="transition-transform duration-300 group-hover:scale-105 shrink-0">
+            ${renderCharacterAvatarHtml(em, 'w-20 h-20 sm:w-24 sm:h-24', 'rounded-2xl', 'border-2 border-white')}
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xl sm:text-2xl font-black" style="color: ${em.textColor};">${em.rubyName}</span>
+              <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-white/85 text-slate-700 border border-slate-300/80">
+                🖐️ 單手約定動作
+              </span>
+            </div>
+
+            <div class="mt-2 px-3 py-1.5 rounded-xl bg-white/85 border border-slate-200/95 text-sm sm:text-base font-black text-slate-800 inline-flex items-center gap-1.5 shadow-xs">
+              <span>${em.handEmoji}</span>
+              <span>${em.gestureTitle}</span>
+            </div>
+
+            <p class="mt-1.5 text-xs sm:text-sm text-slate-600 font-medium leading-snug line-clamp-2">
+              ${em.gestureDesc}
+            </p>
+          </div>
+        </button>
+      `
+      ).join('');
+    }
+
+    function openCharacterModal(emotionId) {
+      const em = EMOTIONS.find((e) => e.id === emotionId);
+      if (!em) return;
+      playSound('select');
+      updateAmbientOrbs(em.orbColor, em.orbColor);
+
+      const modal = document.getElementById('character-modal');
+      const card = document.getElementById('character-modal-card');
+
+      card.innerHTML = `
+        <button
+          onclick="closeCharacterModal()"
+          class="absolute top-4 right-4 w-10 h-10 rounded-full liquid-pill flex items-center justify-center text-lg font-black cursor-pointer"
+          aria-label="關閉"
+        >✕</button>
+
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs sm:text-sm font-black bg-white/85 border border-slate-300 text-slate-700 mb-3">
+          <span>🖐️</span>
+          <span>單手動作示範</span>
+        </div>
+
+        <div class="flex justify-center mb-3">
+          ${renderCharacterAvatarHtml(em, 'w-32 h-32 sm:w-36 sm:h-36', 'rounded-3xl', 'border-4 border-white')}
+        </div>
+
+        <h3 class="text-3xl sm:text-4xl font-black mb-1" style="color: ${em.textColor};">${em.rubyName}</h3>
+        <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">${em.en}</p>
+
+        <div class="rounded-3xl p-4 sm:p-5 bg-white/85 border border-slate-200/95 mb-3 text-center">
+          <div class="text-2xl sm:text-3xl font-black text-slate-800 flex items-center justify-center gap-2">
+            <span>${em.handEmoji}</span>
+            <span>${em.gestureTitle}</span>
+          </div>
+          <p class="mt-2 text-base sm:text-lg font-bold text-slate-700 leading-relaxed">
+            ${em.gestureDesc}
+          </p>
+        </div>
+
+        <div class="rounded-2xl px-4 py-2.5 bg-white/70 border border-slate-200/80 text-sm sm:text-base font-bold text-slate-700 mb-4">
+          😊 搭配表情：${em.faceCue}
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button
+            onclick="assignEmotionFromModal('${em.id}', 'left')"
+            class="flex-1 py-3 rounded-2xl text-base sm:text-lg font-black text-slate-800 bg-white/90 hover:bg-white border border-slate-300 transition-all cursor-pointer shadow-sm"
+          >
+            🤚 放到左手按鈕練習
+          </button>
+          <button
+            onclick="assignEmotionFromModal('${em.id}', 'right')"
+            class="flex-1 py-3 rounded-2xl text-base sm:text-lg font-black text-white bg-slate-800 hover:bg-slate-700 transition-all cursor-pointer shadow-md"
+          >
+            ✋ 放到右手按鈕練習
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function assignEmotionFromModal(emotionId, hand) {
+      const em = EMOTIONS.find((e) => e.id === emotionId);
+      if (!em) return;
+      if (hand === 'left') {
+        leftEmotion = em;
+        activeHand = 'right';
+      } else {
+        rightEmotion = em;
+        activeHand = 'left';
+      }
+      document.getElementById('character-modal').classList.add('hidden');
+      switchMode('cinema');
+      updateHandSlotsUI();
+      updateAmbientOrbs(leftEmotion?.orbColor, rightEmotion?.orbColor);
+      playSound('victory');
+      launchConfetti(45);
+    }
+
+    function closeCharacterModal(e) {
+      if (!e || e.target.id === 'character-modal') {
+        playSound('tap');
+        document.getElementById('character-modal').classList.add('hidden');
+      }
+    }
+
+    /* =====================================================================
+       7. MODE 2: 夢境電影院挑戰 (6 Scenarios & Two-Hand Console)
+       ===================================================================== */
+    function renderSceneSelector() {
+      const container = document.getElementById('scene-selector');
+      container.innerHTML = SCENARIOS.map((sc, idx) => {
+        const isCurrent = idx === currentSceneIndex;
+        const isDone = completedScenes.has(sc.id);
+        return `
+          <button
+            onclick="selectScene(${idx})"
+            class="liquid-pill ${isCurrent ? 'active-tab' : ''} px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 cursor-pointer text-center"
+          >
+            <span>${isDone ? '✅' : '🎬'}</span>
+            <span class="truncate">${sc.shortTitle}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('progress-badge').textContent = `已完成 ${completedScenes.size} / ${SCENARIOS.length} 幕`;
+    }
+
+    function selectScene(index) {
+      playSound('tap');
+      currentSceneIndex = index;
+      const sc = SCENARIOS[index];
+
+      document.getElementById('scene-title').textContent = sc.title;
+      document.getElementById('scene-story').textContent = sc.story;
+      document.getElementById('scene-clues').textContent = sc.clues;
+
+      // Collapse clue drawer & hide previous reveal panel on scene change
+      document.getElementById('clue-drawer').classList.add('hidden');
+      document.getElementById('clue-chevron').style.transform = 'rotate(0deg)';
+      document.getElementById('reveal-panel').classList.add('hidden');
+      document.getElementById('selection-hint').classList.add('hidden');
+
+      clearHands(true);
+      renderSceneSelector();
+    }
+
+    function toggleClueDrawer() {
+      const drawer = document.getElementById('clue-drawer');
+      const chevron = document.getElementById('clue-chevron');
+      const isHidden = drawer.classList.contains('hidden');
+      if (isHidden) {
+        playSound('clue');
+        drawer.classList.remove('hidden');
+        chevron.style.transform = 'rotate(180deg)';
+      } else {
+        playSound('tap');
+        drawer.classList.add('hidden');
+        chevron.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function renderEmotionDock() {
+      const dock = document.getElementById('emotion-dock');
+      dock.innerHTML = EMOTIONS.map(
+        (em) => `
+        <button
+          onclick="pickEmotionForConsole('${em.id}')"
+          class="glass-card-interactive liquid-glass rounded-2xl p-2 sm:p-2.5 flex flex-col items-center justify-center gap-1 cursor-pointer text-center"
+          style="border-color: ${em.borderTint};"
+        >
+          ${renderCharacterAvatarHtml(em, 'w-12 h-12 sm:w-14 sm:h-14', 'rounded-xl', 'border-2 border-white')}
+          <span class="text-sm sm:text-base font-black leading-tight mt-0.5" style="color: ${em.textColor};">${em.rubyName}</span>
+          <span class="text-[11px] text-slate-600 font-bold">${em.handEmoji} ${em.gestureTitle}</span>
+        </button>
+      `
+      ).join('');
+    }
+
+    function setActiveHand(hand) {
+      playSound('tap');
+      activeHand = hand;
+      updateHandSlotsUI();
+    }
+
+    function pickEmotionForConsole(emotionId) {
+      const em = EMOTIONS.find((e) => e.id === emotionId);
+      if (!em) return;
+      playSound('select');
+      document.getElementById('selection-hint').classList.add('hidden');
+
+      if (activeHand === 'left') {
+        leftEmotion = em;
+        // Automatically advance focus to right hand if right is empty or just selected left
+        activeHand = 'right';
+      } else {
+        rightEmotion = em;
+        activeHand = 'left';
+      }
+
+      updateHandSlotsUI();
+      updateAmbientOrbs(leftEmotion?.orbColor, rightEmotion?.orbColor);
+    }
+
+    function clearHands(silent = false) {
+      if (!silent) playSound('tap');
+      leftEmotion = null;
+      rightEmotion = null;
+      activeHand = 'left';
+      document.getElementById('reveal-panel').classList.add('hidden');
+      document.getElementById('selection-hint').classList.add('hidden');
+      updateHandSlotsUI();
+      updateAmbientOrbs(null, null);
+    }
+
+    function updateHandSlotsUI() {
+      const slotLeft = document.getElementById('slot-left');
+      const slotRight = document.getElementById('slot-right');
+      const leftBadge = document.getElementById('left-active-badge');
+      const rightBadge = document.getElementById('right-active-badge');
+
+      if (activeHand === 'left') {
+        slotLeft.classList.add('slot-focused');
+        slotRight.classList.remove('slot-focused');
+        leftBadge.classList.remove('hidden');
+        rightBadge.classList.add('hidden');
+      } else {
+        slotRight.classList.add('slot-focused');
+        slotLeft.classList.remove('slot-focused');
+        rightBadge.classList.remove('hidden');
+        leftBadge.classList.add('hidden');
+      }
+
+      const leftContent = document.getElementById('slot-left-content');
+      if (leftEmotion) {
+        slotLeft.style.background = `linear-gradient(145deg, ${leftEmotion.tintBg}, rgba(255,255,255,0.82))`;
+        leftContent.innerHTML = `
+          <div class="animate-pop flex flex-col items-center">
+            <div class="mb-2">
+              ${renderCharacterAvatarHtml(leftEmotion, 'w-20 h-20 sm:w-24 sm:h-24', 'rounded-2xl', 'border-2 border-white')}
+            </div>
+            <div class="text-2xl sm:text-3xl font-black" style="color: ${leftEmotion.textColor};">${leftEmotion.rubyName}</div>
+            <div class="mt-1.5 px-3.5 py-1 rounded-xl bg-white/85 border border-slate-200/95 text-sm sm:text-base font-black text-slate-800">
+              ${leftEmotion.handEmoji} ${leftEmotion.gestureTitle}
+            </div>
+          </div>
+        `;
+      } else {
+        slotLeft.style.background = '';
+        leftContent.innerHTML = `
+          <div class="text-4xl sm:text-5xl opacity-45 mb-2">🤚</div>
+          <p class="text-base sm:text-lg font-bold text-slate-500">
+            請選擇左手情緒
+          </p>
+        `;
+      }
+
+      const rightContent = document.getElementById('slot-right-content');
+      if (rightEmotion) {
+        slotRight.style.background = `linear-gradient(145deg, ${rightEmotion.tintBg}, rgba(255,255,255,0.82))`;
+        rightContent.innerHTML = `
+          <div class="animate-pop flex flex-col items-center">
+            <div class="mb-2">
+              ${renderCharacterAvatarHtml(rightEmotion, 'w-20 h-20 sm:w-24 sm:h-24', 'rounded-2xl', 'border-2 border-white')}
+            </div>
+            <div class="text-2xl sm:text-3xl font-black" style="color: ${rightEmotion.textColor};">${rightEmotion.rubyName}</div>
+            <div class="mt-1.5 px-3.5 py-1 rounded-xl bg-white/85 border border-slate-200/95 text-sm sm:text-base font-black text-slate-800">
+              ${rightEmotion.handEmoji} ${rightEmotion.gestureTitle}
+            </div>
+          </div>
+        `;
+      } else {
+        slotRight.style.background = '';
+        rightContent.innerHTML = `
+          <div class="text-4xl sm:text-5xl opacity-45 mb-2">✋</div>
+          <p class="text-base sm:text-lg font-bold text-slate-500">
+            請選擇右手情緒
+          </p>
+        `;
+      }
+    }
+
+    function revealConsoleAnswer() {
+      if (!leftEmotion || !rightEmotion) {
+        playSound('tap');
+        document.getElementById('selection-hint').classList.remove('hidden');
+        return;
+      }
+
+      const sc = SCENARIOS[currentSceneIndex];
+      const validSet = new Set(sc.validEmotions);
+      const isMatch =
+        leftEmotion.id !== rightEmotion.id &&
+        validSet.has(leftEmotion.id) &&
+        validSet.has(rightEmotion.id);
+
+      const officialObjects = sc.validEmotions.map((id) => EMOTIONS.find((e) => e.id === id));
+      const panel = document.getElementById('reveal-panel');
+
+      if (isMatch) {
+        completedScenes.add(sc.id);
+        renderSceneSelector();
+        playSound('victory');
+        launchConfetti(90);
+      } else {
+        playSound('clue');
+      }
+
+      const nextButtonHtml =
+        currentSceneIndex < SCENARIOS.length - 1
+          ? `<button
+              onclick="selectScene(${currentSceneIndex + 1})"
+              class="px-6 py-3 rounded-2xl text-base sm:text-lg font-black text-white bg-slate-800 hover:bg-slate-700 transition-colors cursor-pointer shadow-md flex items-center gap-2"
+            >
+              <span>下一幕</span>
+              <span>➡️</span>
+            </button>`
+          : `<button
+              onclick="switchMode('slot')"
+              class="px-6 py-3 rounded-2xl text-base sm:text-lg font-black text-slate-900 bg-amber-300 hover:bg-amber-200 border border-amber-500/50 transition-colors cursor-pointer shadow-md flex items-center gap-2"
+            >
+              <span>🎰 前往雙手拉霸機</span>
+            </button>`;
+
+      panel.innerHTML = `
+        <div class="flex flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-300/80">
+            <div class="flex items-center gap-2.5">
+              <span class="text-3xl">${isMatch ? '🎉' : '💡'}</span>
+              <h4 class="text-xl sm:text-2xl font-black text-slate-800">
+                ${
+                  isMatch
+                    ? '太棒了！大腦偵測成功！'
+                    : '很棒的想法！來看看大腦總部的答案：'
+                }
+              </h4>
+            </div>
+            ${nextButtonHtml}
+          </div>
+
+          <!-- Official Answer Badges Side-by-Side -->
+          <div class="grid grid-cols-1 sm:grid-cols-${officialObjects.length} gap-3">
+            ${officialObjects
+              .map(
+                (em, idx) => `
+              <div
+                class="rounded-2xl p-3.5 flex items-center gap-3.5 border"
+                style="background: linear-gradient(135deg, ${em.tintBg}, rgba(255,255,255,0.82)); border-color: ${em.borderTint};"
+              >
+                ${renderCharacterAvatarHtml(em, 'w-16 h-16', 'rounded-xl', 'border-2 border-white')}
+                <div>
+                  <div class="text-xs font-bold text-slate-600">${idx === 0 ? '🤚 左手參考' : idx === 1 ? '✋ 右手參考' : '✨ 也可以比'}</div>
+                  <div class="text-xl font-black" style="color: ${em.textColor};">${em.rubyName}</div>
+                  <div class="text-sm font-bold text-slate-700 mt-0.5">${em.handEmoji} ${em.gestureTitle}</div>
+                </div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+
+          <p class="story-block text-base sm:text-lg font-bold text-slate-800 bg-white/75 rounded-2xl p-4 border border-slate-200/90">
+            💬 老師小總結：${sc.explanation}
+          </p>
+        </div>
+      `;
+
+      panel.classList.remove('hidden');
+    }
+
+    /* =====================================================================
+       8. FULLSCREEN 3-2-1 ACTION COUNTDOWN OVERLAY
+       ===================================================================== */
+    let countdownTimer = null;
+
+    function startCountdown() {
+      if (countdownTimer) clearInterval(countdownTimer);
+
+      const overlay = document.getElementById('countdown-overlay');
+      const numEl = document.getElementById('countdown-number');
+      const subEl = document.getElementById('countdown-subtext');
+      const ringEl = document.getElementById('countdown-pulse-ring');
+      const circleEl = document.getElementById('countdown-circle');
+
+      overlay.classList.remove('hidden');
+
+      const steps = [
+        {
+          text: '3',
+          sub: '準備好你的雙手……',
+          sound: 'beep',
+          isFinal: false
+        },
+        {
+          text: '2',
+          sub: '想一想有哪兩種心情……',
+          sound: 'beep',
+          isFinal: false
+        },
+        {
+          text: '1',
+          sub: '預備備——',
+          sound: 'beep',
+          isFinal: false
+        },
+        {
+          text: '🙌',
+          sub: '✨ 比出雙手動作！✨',
+          sound: 'action',
+          isFinal: true
+        }
+      ];
+
+      let stepIdx = 0;
+
+      function triggerStep(idx) {
+        const s = steps[idx];
+        playSound(s.sound);
+
+        // Restart pulse ring animation
+        ringEl.classList.remove('countdown-ring');
+        void ringEl.offsetWidth;
+        ringEl.classList.add('countdown-ring');
+
+        numEl.textContent = s.text;
+        subEl.textContent = s.sub;
+
+        if (s.isFinal) {
+          circleEl.style.background =
+            'linear-gradient(145deg, rgba(254, 240, 138, 0.95), rgba(186, 230, 253, 0.92))';
+        } else {
+          circleEl.style.background = '';
+        }
+      }
+
+      triggerStep(0);
+
+      countdownTimer = setInterval(() => {
+        stepIdx++;
+        if (stepIdx < steps.length) {
+          triggerStep(stepIdx);
+        } else {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+          }, 950);
+        }
+      }, 950);
+    }
+
+    /* =====================================================================
+       9. MODE 3: 雙手拉霸機 (Random Combo Spinner)
+       ===================================================================== */
+    function renderSlotReelCard(boxEl, em, animated = false) {
+      boxEl.dataset.emId = em.id;
+      boxEl.innerHTML = `
+        <div class="${animated ? 'animate-pop' : ''} flex flex-col items-center">
+          <div class="mb-3">
+            ${renderCharacterAvatarHtml(em, 'w-24 h-24 sm:w-28 sm:h-28', 'rounded-2xl', 'border-2 border-white')}
+          </div>
+          <div class="text-2xl sm:text-3xl font-black" style="color: ${em.textColor};">${em.rubyName}</div>
+          <div class="mt-2 px-4 py-1.5 rounded-2xl bg-white/85 border border-slate-300/85 text-base sm:text-lg font-black text-slate-800">
+            ${em.handEmoji} ${em.gestureTitle}
+          </div>
+        </div>
+      `;
+    }
+
+    function spinSlotMachine() {
+      if (isSpinning) return;
+      isSpinning = true;
+
+      const leftBox = document.getElementById('reel-left-box');
+      const rightBox = document.getElementById('reel-right-box');
+      const spinBtn = document.getElementById('spin-btn');
+
+      spinBtn.classList.add('opacity-60', 'pointer-events-none');
+      leftBox.classList.add('reel-spinning');
+      rightBox.classList.add('reel-spinning');
+
+      // Pick two distinct random emotions
+      const idx1 = Math.floor(Math.random() * EMOTIONS.length);
+      let idx2 = Math.floor(Math.random() * (EMOTIONS.length - 1));
+      if (idx2 >= idx1) idx2++;
+
+      const finalLeft = EMOTIONS[idx1];
+      const finalRight = EMOTIONS[idx2];
+
+      let ticks = 0;
+      const maxTicks = 18;
+
+      const interval = setInterval(() => {
+        ticks++;
+        playSound('tick');
+
+        const randL = EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
+        const randR = EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
+
+        leftBox.innerHTML = `
+          <div class="mb-2">
+            ${renderCharacterAvatarHtml(randL, 'w-24 h-24', 'rounded-2xl', 'border-2 border-white')}
+          </div>
+          <div class="text-2xl font-black" style="color: ${randL.textColor};">${randL.rubyName}</div>
+        `;
+        rightBox.innerHTML = `
+          <div class="mb-2">
+            ${renderCharacterAvatarHtml(randR, 'w-24 h-24', 'rounded-2xl', 'border-2 border-white')}
+          </div>
+          <div class="text-2xl font-black" style="color: ${randR.textColor};">${randR.rubyName}</div>
+        `;
+
+        if (ticks >= maxTicks) {
+          clearInterval(interval);
+          leftBox.classList.remove('reel-spinning');
+          rightBox.classList.remove('reel-spinning');
+
+          renderSlotReelCard(leftBox, finalLeft, true);
+          renderSlotReelCard(rightBox, finalRight, true);
+
+          updateAmbientOrbs(finalLeft.orbColor, finalRight.orbColor);
+          playSound('victory');
+          launchConfetti(50);
+
+          spinBtn.classList.remove('opacity-60', 'pointer-events-none');
+          isSpinning = false;
+        }
+      }, 85);
+    }
+
+    /* =====================================================================
+       10. CELEBRATORY CONFETTI PARTICLE SYSTEM
+       ===================================================================== */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', resizeConfettiCanvas);
+
+    function launchConfetti(count = 70) {
+      resizeConfettiCanvas();
+      const palette = ['#FACC15', '#38BDF8', '#F87171', '#C084FC', '#4ADE80', '#FB923C', '#F472B6', '#2DD4BF'];
+
+      for (let i = 0; i < count; i++) {
+        confettiPieces.push({
+          x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+          y: confettiCanvas.height * 0.45,
+          vx: (Math.random() - 0.5) * 16,
+          vy: -Math.random() * 14 - 5,
+          size: Math.random() * 9 + 6,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 14,
+          alpha: 1
+        });
+      }
+
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      confettiPieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.42; // gravity
+        p.vx *= 0.985;
+        p.rotation += p.vRot;
+        p.alpha -= 0.011;
+
+        if (p.alpha > 0) {
+          cCtx.save();
+          cCtx.globalAlpha = Math.max(0, p.alpha);
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate((p.rotation * Math.PI) / 180);
+          cCtx.fillStyle = p.color;
+          cCtx.beginPath();
+          cCtx.roundRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65, 3);
+          cCtx.fill();
+          cCtx.restore();
+        }
+      });
+
+      confettiPieces = confettiPieces.filter((p) => p.alpha > 0 && p.y < confettiCanvas.height + 40);
+
+      if (confettiPieces.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    /* =====================================================================
+       11. INITIALIZATION ON WINDOW LOAD
+       ===================================================================== */
+    window.onload = function () {
+      resizeConfettiCanvas();
+      initCharacterSprites(() => {
+        renderDictionary();
+        renderEmotionDock();
+        selectScene(0);
+        renderSlotReelCard(document.getElementById('reel-left-box'), EMOTIONS[0], false);
+        renderSlotReelCard(document.getElementById('reel-right-box'), EMOTIONS[4], false);
+      });
+    };
+  </script>
+</body>
+</html>

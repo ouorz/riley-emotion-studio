@@ -1,0 +1,20 @@
+{
+  "name": "riley-emotion-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:usb": "vite build --mode singlefile",
+    "preview": "vite preview",
+    "crop:portraits": "python3 scripts/crop_portraits.py"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.18",
+    "tailwindcss": "^4.1.18",
+    "vite": "^6.3.5",
+    "vite-plugin-pwa": "^1.0.0",
+    "vite-plugin-singlefile": "^2.2.0"
+  }
+}
