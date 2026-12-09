@@ -31,35 +31,35 @@
     <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-5">
       <!-- Top Header Bar -->
       <header
-        class="liquid-glass rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col lg:flex-row items-center justify-between gap-4"
+        class="liquid-glass rounded-3xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col xl:flex-row items-center justify-between gap-3.5"
       >
-        <div class="flex items-center gap-3 sm:gap-4 text-center sm:text-left">
+        <div class="flex items-center gap-3 sm:gap-4 text-center sm:text-left shrink-0">
           <div
             class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl liquid-glass-elevated flex items-center justify-center text-2xl sm:text-3xl shrink-0"
           >
             🧠
           </div>
           <div>
-            <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-wide text-slate-800">
+            <h1 class="text-xl sm:text-2xl font-black tracking-wide text-slate-800 whitespace-nowrap">
               萊莉的雙手控制台
             </h1>
-            <p class="text-xs sm:text-sm text-slate-600 font-bold mt-0.5">
+            <p class="text-xs sm:text-sm text-slate-600 font-bold mt-0.5 whitespace-nowrap">
               🎬 夢境電影院・小一情緒互動遊戲
             </p>
           </div>
         </div>
 
         <!-- Right Controls: Mode Switcher + Sound Toggle -->
-        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <div class="flex flex-wrap items-center justify-center gap-2">
           <nav
-            class="liquid-glass rounded-full p-1.5 flex items-center gap-1 sm:gap-1.5"
+            class="liquid-glass rounded-3xl sm:rounded-full p-1.5 flex flex-wrap items-center justify-center gap-1"
             aria-label="遊戲模式切換"
           >
             <button
               id="tab-dictionary"
               type="button"
               data-mode="dictionary"
-              class="liquid-pill px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+              class="liquid-pill px-3 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <span>📖</span>
               <span>動作約定圖鑑</span>
@@ -69,17 +69,27 @@
               id="tab-cinema"
               type="button"
               data-mode="cinema"
-              class="liquid-pill active-tab px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+              class="liquid-pill active-tab px-3 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <span>🎬</span>
               <span>夢境電影院挑戰</span>
             </button>
 
             <button
+              id="tab-thermometer"
+              type="button"
+              data-mode="thermometer"
+              class="liquid-pill px-3 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <span>🌡️</span>
+              <span>情緒溫度計</span>
+            </button>
+
+            <button
               id="tab-slot"
               type="button"
               data-mode="slot"
-              class="liquid-pill px-3 sm:px-4 py-2 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer"
+              class="liquid-pill px-3 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <span>🎰</span>
               <span>雙手拉霸機</span>
@@ -89,7 +99,7 @@
           <button
             id="sound-toggle-btn"
             type="button"
-            class="liquid-pill px-3.5 py-2.5 rounded-full text-sm sm:text-base font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+            class="liquid-pill px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             title="切換遊戲音效"
           >
             <span id="sound-icon">🔊</span>
@@ -300,7 +310,12 @@
       </main>
 
       <!-- ========================================================= -->
-      <!-- MODE 3: 雙手拉霸機 (Random Combo Challenge)               -->
+      <!-- MODE 3: 情緒溫度計 (Week 2 Core Teaching Module)          -->
+      <!-- ========================================================= -->
+      <main id="view-thermometer" class="hidden flex-col gap-5"></main>
+
+      <!-- ========================================================= -->
+      <!-- MODE 4: 雙手拉霸機 (Random Combo Challenge)               -->
       <!-- ========================================================= -->
       <main id="view-slot" class="hidden flex-col gap-5">
         <section class="liquid-glass-elevated rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center gap-6">

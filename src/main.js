@@ -2,14 +2,16 @@ import './styles/liquid-glass.css';
 import { registerSW } from 'virtual:pwa-register';
 import { EMOTIONS } from './data/emotions.js';
 import { SCENARIOS } from './data/scenarios.js';
+import { isSoundEnabled, setSoundEnabled, playSound } from './utils/sound.js';
+import { renderCharacterAvatarHtml, updateAmbientOrbs } from './utils/ui.js';
+import { createThermometerModule } from './modules/thermometer.js';
 
 registerSW({ immediate: true });
 
 /* =====================================================================
    1. APPLICATION STATE
    ===================================================================== */
-let currentMode = 'cinema'; // 'dictionary' | 'cinema' | 'slot'
-let soundEnabled = true;
+let currentMode = 'cinema'; // 'dictionary' | 'cinema' | 'thermometer' | 'slot'
 let currentSceneIndex = 0;
 let activeHand = 'left'; // 'left' | 'right'
 let leftEmotion = null;
@@ -18,128 +20,18 @@ const completedScenes = new Set();
 let isSpinning = false;
 let countdownTimer = null;
 
+const thermometerModule = createThermometerModule({
+  containerId: 'view-thermometer',
+});
+
 /* =====================================================================
-   2. WEB AUDIO API SYNTHESIZER (Zero External Audio Files)
+   2. SOUND TOGGLE & MODE SWITCHING
    ===================================================================== */
-let audioCtx = null;
-
-function getAudioCtx() {
-  if (!audioCtx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (AudioContext) {
-      audioCtx = new AudioContext();
-    }
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
-  return audioCtx;
-}
-
-function playSound(type) {
-  if (!soundEnabled) return;
-  try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-
-    if (type === 'tap') {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(760, now);
-      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } else if (type === 'select') {
-      [523.25, 783.99].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.045);
-        gain.gain.setValueAtTime(0.13, now + idx * 0.045);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.22);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.045);
-        osc.stop(now + idx * 0.045 + 0.24);
-      });
-    } else if (type === 'clue') {
-      [440, 554.37, 659.25, 880].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.06);
-        gain.gain.setValueAtTime(0.1, now + i * 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.06);
-        osc.stop(now + i * 0.06 + 0.36);
-      });
-    } else if (type === 'beep') {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, now);
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.26);
-    } else if (type === 'action') {
-      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.03);
-        gain.gain.setValueAtTime(0.18, now + i * 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.03);
-        osc.stop(now + 0.58);
-      });
-    } else if (type === 'victory') {
-      [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.055);
-        gain.gain.setValueAtTime(0.15, now + i * 0.055);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.75);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + i * 0.055);
-        osc.stop(now + i * 0.055 + 0.78);
-      });
-    } else if (type === 'tick') {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(920, now);
-      gain.gain.setValueAtTime(0.07, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.045);
-    }
-  } catch {
-    // Ignore audio errors on restricted environments
-  }
-}
-
 function toggleSound() {
-  soundEnabled = !soundEnabled;
+  const next = setSoundEnabled(!isSoundEnabled());
   const icon = document.getElementById('sound-icon');
   const label = document.getElementById('sound-label');
-  if (soundEnabled) {
+  if (next) {
     icon.textContent = '🔊';
     label.textContent = '音效開';
     playSound('tap');
@@ -149,51 +41,14 @@ function toggleSound() {
   }
 }
 
-/* =====================================================================
-   3. CHARACTER PORTRAIT RENDERER (Using 9 Permanent PNG Assets)
-   ===================================================================== */
-function renderCharacterAvatarHtml(
-  em,
-  sizeClasses,
-  roundedClass = 'rounded-2xl',
-  borderClass = 'border-2 border-white',
-) {
-  return `
-    <div
-      class="${sizeClasses} ${roundedClass} ${borderClass} char-portrait-frame shrink-0"
-      style="box-shadow: 0 8px 20px ${em.tintBg};"
-    >
-      <img
-        src="${em.avatar}"
-        alt="${em.id}"
-        class="char-portrait-img"
-        loading="eager"
-        decoding="async"
-      />
-    </div>
-  `;
-}
-
-/* =====================================================================
-   4. AMBIENT LUMINOUS MESH ORB COLOR MORPHING & MODE SWITCHING
-   ===================================================================== */
-function updateAmbientOrbs(leftOrbColor, rightOrbColor) {
-  const orbLeft = document.getElementById('orb-left');
-  const orbRight = document.getElementById('orb-right');
-  const orbCenter = document.getElementById('orb-center');
-
-  orbLeft.style.backgroundColor = leftOrbColor || '#bae6fd';
-  orbRight.style.backgroundColor = rightOrbColor || '#fde68a';
-  orbCenter.style.backgroundColor = leftOrbColor && rightOrbColor ? leftOrbColor : '#e9d5ff';
-}
-
 function switchMode(mode) {
   playSound('tap');
   currentMode = mode;
 
-  ['dictionary', 'cinema', 'slot'].forEach((m) => {
+  ['dictionary', 'cinema', 'thermometer', 'slot'].forEach((m) => {
     const tab = document.getElementById(`tab-${m}`);
     const view = document.getElementById(`view-${m}`);
+    if (!tab || !view) return;
     if (m === mode) {
       tab.classList.add('active-tab');
       view.classList.remove('hidden');
@@ -207,11 +62,13 @@ function switchMode(mode) {
 
   if (mode === 'cinema') {
     updateAmbientOrbs(leftEmotion?.orbColor, rightEmotion?.orbColor);
+  } else if (mode === 'thermometer' && thermometerModule) {
+    thermometerModule.onActivate();
   }
 }
 
 /* =====================================================================
-   5. MODE 1: 動作約定圖鑑 (Gesture Dictionary & Warm-up)
+   3. MODE 1: 動作約定圖鑑 (Gesture Dictionary & Warm-up)
    ===================================================================== */
 function renderDictionary() {
   const grid = document.getElementById('dictionary-grid');
@@ -339,7 +196,7 @@ function closeCharacterModal() {
 }
 
 /* =====================================================================
-   6. MODE 2: 夢境電影院挑戰 (6 Scenarios & Two-Hand Console)
+   4. MODE 2: 夢境電影院挑戰 (6 Scenarios & Two-Hand Console)
    ===================================================================== */
 function renderSceneSelector() {
   const container = document.getElementById('scene-selector');
@@ -561,10 +418,10 @@ function revealConsoleAnswer() {
         </button>`
       : `<button
           type="button"
-          data-switch-mode="slot"
+          data-switch-mode="thermometer"
           class="px-6 py-3 rounded-2xl text-base sm:text-lg font-black text-slate-900 bg-amber-300 hover:bg-amber-200 border border-amber-500/50 transition-colors cursor-pointer shadow-md flex items-center gap-2"
         >
-          <span>🎰 前往雙手拉霸機</span>
+          <span>🌡️ 前往情緒溫度計</span>
         </button>`;
 
   const gridColsClass = GRID_COLS_MAP[officialObjects.length] || 'sm:grid-cols-2';
@@ -611,7 +468,7 @@ function revealConsoleAnswer() {
 }
 
 /* =====================================================================
-   7. FULLSCREEN 3-2-1 ACTION COUNTDOWN OVERLAY
+   5. FULLSCREEN 3-2-1 ACTION COUNTDOWN OVERLAY
    ===================================================================== */
 function startCountdown() {
   if (countdownTimer) clearInterval(countdownTimer);
@@ -666,7 +523,7 @@ function startCountdown() {
 }
 
 /* =====================================================================
-   8. MODE 3: 雙手拉霸機 (Random Combo Spinner)
+   6. MODE 4: 雙手拉霸機 (Random Combo Spinner)
    ===================================================================== */
 function renderSlotReelCard(boxEl, em, animated = false) {
   boxEl.dataset.emId = em.id;
@@ -744,7 +601,7 @@ function spinSlotMachine() {
 }
 
 /* =====================================================================
-   9. CELEBRATORY CONFETTI PARTICLE SYSTEM
+   7. CELEBRATORY CONFETTI PARTICLE SYSTEM
    ===================================================================== */
 const confettiCanvas = document.getElementById('confetti-canvas');
 const cCtx = confettiCanvas.getContext('2d');
@@ -825,26 +682,22 @@ function animateConfetti() {
 }
 
 /* =====================================================================
-   10. EVENT BINDING & INITIALIZATION
+   8. EVENT BINDING & INITIALIZATION
    ===================================================================== */
 function bindEvents() {
   window.addEventListener('resize', resizeConfettiCanvas);
 
-  // Mode switcher tabs
   document.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => switchMode(btn.dataset.mode));
   });
 
-  // Sound toggle
   document.getElementById('sound-toggle-btn').addEventListener('click', toggleSound);
 
-  // Dictionary grid delegation
   document.getElementById('dictionary-grid').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-emotion-id]');
     if (btn) openCharacterModal(btn.dataset.emotionId);
   });
 
-  // Character modal events
   const modal = document.getElementById('character-modal');
   modal.addEventListener('click', (e) => {
     if (e.target === modal || e.target.closest('[data-close-modal]')) {
@@ -857,13 +710,11 @@ function bindEvents() {
     }
   });
 
-  // Scene selector delegation
   document.getElementById('scene-selector').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-scene-index]');
     if (btn) selectScene(Number(btn.dataset.sceneIndex));
   });
 
-  // Cinema controls
   document.getElementById('clue-toggle-btn').addEventListener('click', toggleClueDrawer);
   document.getElementById('countdown-start-btn').addEventListener('click', startCountdown);
   document.getElementById('clear-hands-btn').addEventListener('click', () => clearHands(false));
@@ -871,13 +722,11 @@ function bindEvents() {
   document.getElementById('slot-right').addEventListener('click', () => setActiveHand('right'));
   document.getElementById('reveal-btn').addEventListener('click', revealConsoleAnswer);
 
-  // Emotion dock delegation
   document.getElementById('emotion-dock').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-emotion-id]');
     if (btn) pickEmotionForConsole(btn.dataset.emotionId);
   });
 
-  // Reveal panel delegation
   document.getElementById('reveal-panel').addEventListener('click', (e) => {
     const nextBtn = e.target.closest('[data-next-scene]');
     if (nextBtn) {
@@ -890,7 +739,6 @@ function bindEvents() {
     }
   });
 
-  // Slot machine
   document.getElementById('spin-btn').addEventListener('click', spinSlotMachine);
 }
 
