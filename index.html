@@ -367,12 +367,25 @@
 
           <div
             id="slot-prompt-banner"
-            class="w-full max-w-3xl rounded-3xl p-5 bg-white/75 border border-slate-300/85 shadow-sm"
+            class="w-full max-w-3xl rounded-3xl p-5 bg-white/75 border border-slate-300/85 shadow-sm flex flex-col items-center gap-4"
           >
             <p class="story-block text-lg sm:text-xl md:text-2xl font-black text-slate-800">
               💬「什麼時候會同時出現這兩種心情？大家一起用雙手比出來！」
             </p>
+            <button
+              id="slot-scenario-btn"
+              type="button"
+              class="liquid-pill px-6 py-2.5 rounded-2xl text-base sm:text-lg font-black text-indigo-900 border-indigo-300/90 flex items-center gap-2 cursor-pointer"
+            >
+              <span>💡</span>
+              <span>看看生活情境舉例</span>
+            </button>
           </div>
+
+          <div
+            id="slot-scenario-panel"
+            class="hidden w-full max-w-3xl rounded-3xl p-5 sm:p-6 liquid-glass border-2 border-white text-left animate-pop"
+          ></div>
         </section>
       </main>
     </div>

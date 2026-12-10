@@ -2,6 +2,7 @@ import './styles/liquid-glass.css';
 import { registerSW } from 'virtual:pwa-register';
 import { EMOTIONS } from './data/emotions.js';
 import { SCENARIOS } from './data/scenarios.js';
+import { getSlotComboScenarios, formatEmotionRubyInText } from './data/slotScenarios.js';
 import { isSoundEnabled, setSoundEnabled, playSound } from './utils/sound.js';
 import { renderCharacterAvatarHtml, updateAmbientOrbs } from './utils/ui.js';
 import { createThermometerModule } from './modules/thermometer.js';
@@ -18,6 +19,9 @@ let leftEmotion = null;
 let rightEmotion = null;
 const completedScenes = new Set();
 let isSpinning = false;
+let slotLeftEmotion = EMOTIONS[0];
+let slotRightEmotion = EMOTIONS[4];
+let isSlotScenarioOpen = false;
 let countdownTimer = null;
 
 const thermometerModule = createThermometerModule({
@@ -540,6 +544,77 @@ function renderSlotReelCard(boxEl, em, animated = false) {
   `;
 }
 
+function updateSlotScenarioBtnUI() {
+  const btn = document.getElementById('slot-scenario-btn');
+  if (!btn) return;
+  btn.innerHTML = isSlotScenarioOpen
+    ? '<span>🔽</span><span>收合生活情境舉例</span>'
+    : '<span>💡</span><span>看看生活情境舉例</span>';
+}
+
+function renderSlotScenarioPanel() {
+  const panel = document.getElementById('slot-scenario-panel');
+  if (!panel || !slotLeftEmotion || !slotRightEmotion) return;
+
+  if (!isSlotScenarioOpen) {
+    panel.classList.add('hidden');
+    panel.innerHTML = '';
+    updateSlotScenarioBtnUI();
+    return;
+  }
+
+  const scenarios = getSlotComboScenarios(slotLeftEmotion.id, slotRightEmotion.id);
+  const itemsHtml =
+    scenarios.length > 0
+      ? scenarios
+          .map(
+            (text, idx) => `
+          <div class="rounded-2xl p-4 bg-white/85 border border-slate-200/95 shadow-xs">
+            ${
+              scenarios.length > 1
+                ? `<div class="text-xs font-black text-indigo-700 mb-1">情境 ${idx === 0 ? '一' : idx === 1 ? '二' : idx + 1}</div>`
+                : ''
+            }
+            <p class="story-block text-base sm:text-lg md:text-xl font-bold text-slate-800">
+              ${formatEmotionRubyInText(text)}
+            </p>
+          </div>
+        `,
+          )
+          .join('')
+      : `<p class="text-base font-bold text-slate-600">這組組合可以請大家自由發揮想一個生活例子哦！</p>`;
+
+  panel.innerHTML = `
+    <div class="flex flex-col gap-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-300/75">
+        <div class="flex flex-wrap items-center gap-2">
+          ${renderCharacterAvatarHtml(slotLeftEmotion, 'w-10 h-10', 'rounded-xl', 'border-2 border-white')}
+          <span class="text-lg sm:text-xl font-black" style="color: ${slotLeftEmotion.textColor};">${slotLeftEmotion.rubyName}</span>
+          <span class="text-lg font-black text-slate-500">＋</span>
+          ${renderCharacterAvatarHtml(slotRightEmotion, 'w-10 h-10', 'rounded-xl', 'border-2 border-white')}
+          <span class="text-lg sm:text-xl font-black" style="color: ${slotRightEmotion.textColor};">${slotRightEmotion.rubyName}</span>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-black bg-white/85 border border-slate-300 text-slate-700">
+          💡 生活情境參考
+        </span>
+      </div>
+      <div class="flex flex-col gap-2.5">
+        ${itemsHtml}
+      </div>
+    </div>
+  `;
+
+  panel.classList.remove('hidden');
+  updateSlotScenarioBtnUI();
+}
+
+function toggleSlotScenario() {
+  if (isSpinning) return;
+  isSlotScenarioOpen = !isSlotScenarioOpen;
+  playSound(isSlotScenarioOpen ? 'clue' : 'tap');
+  renderSlotScenarioPanel();
+}
+
 function spinSlotMachine() {
   if (isSpinning) return;
   isSpinning = true;
@@ -547,6 +622,11 @@ function spinSlotMachine() {
   const leftBox = document.getElementById('reel-left-box');
   const rightBox = document.getElementById('reel-right-box');
   const spinBtn = document.getElementById('spin-btn');
+  const scenarioBtn = document.getElementById('slot-scenario-btn');
+
+  isSlotScenarioOpen = false;
+  renderSlotScenarioPanel();
+  if (scenarioBtn) scenarioBtn.classList.add('hidden');
 
   spinBtn.classList.add('opacity-60', 'pointer-events-none');
   leftBox.classList.add('reel-spinning');
@@ -587,6 +667,9 @@ function spinSlotMachine() {
       leftBox.classList.remove('reel-spinning');
       rightBox.classList.remove('reel-spinning');
 
+      slotLeftEmotion = finalLeft;
+      slotRightEmotion = finalRight;
+
       renderSlotReelCard(leftBox, finalLeft, true);
       renderSlotReelCard(rightBox, finalRight, true);
 
@@ -595,6 +678,7 @@ function spinSlotMachine() {
       launchConfetti(50);
 
       spinBtn.classList.remove('opacity-60', 'pointer-events-none');
+      if (scenarioBtn) scenarioBtn.classList.remove('hidden');
       isSpinning = false;
     }
   }, 85);
@@ -740,6 +824,7 @@ function bindEvents() {
   });
 
   document.getElementById('spin-btn').addEventListener('click', spinSlotMachine);
+  document.getElementById('slot-scenario-btn').addEventListener('click', toggleSlotScenario);
 }
 
 function initApp() {
@@ -748,8 +833,8 @@ function initApp() {
   renderDictionary();
   renderEmotionDock();
   selectScene(0, true);
-  renderSlotReelCard(document.getElementById('reel-left-box'), EMOTIONS[0], false);
-  renderSlotReelCard(document.getElementById('reel-right-box'), EMOTIONS[4], false);
+  renderSlotReelCard(document.getElementById('reel-left-box'), slotLeftEmotion, false);
+  renderSlotReelCard(document.getElementById('reel-right-box'), slotRightEmotion, false);
 }
 
 initApp();
