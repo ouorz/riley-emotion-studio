@@ -80,10 +80,10 @@ const THERMO_VISUALS = {
  */
 const EMOTION_LEVEL_COPY = {
   怒怒: {
-    1: { title: '有一點不舒服', signal: '身體放鬆、還能好好說話' },
+    1: { title: '心情平穩', signal: '身體放鬆、還能好好說話' },
     2: { title: '開始皺眉頭', signal: '心裡悶悶的、眉頭皺起來' },
-    3: { title: '我生氣了', signal: '聲音變大、雙手握拳，該踩煞車囉！' },
-    4: { title: '我要爆發了', signal: '臉紅心跳快、頭頂冒煙，快控制不住了！' },
+    3: { title: '有點生氣了', signal: '聲音變大、雙手握拳，該踩煞車囉！' },
+    4: { title: '要爆發了', signal: '臉紅心跳快、頭頂冒煙，快控制不住了！' },
     5: { title: '怒火爆發', signal: '火山爆發！可能會大吼大叫或推人' },
   },
   驚驚: {
