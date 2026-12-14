@@ -2,7 +2,11 @@ import './styles/liquid-glass.css';
 import { registerSW } from 'virtual:pwa-register';
 import { EMOTIONS } from './data/emotions.js';
 import { SCENARIOS } from './data/scenarios.js';
-import { getSlotComboScenarios, formatEmotionRubyInText } from './data/slotScenarios.js';
+import {
+  getSlotComboScenarios,
+  getSingleSlotScenarios,
+  formatEmotionRubyInText,
+} from './data/slotScenarios.js';
 import { isSoundEnabled, setSoundEnabled, playSound } from './utils/sound.js';
 import { renderCharacterAvatarHtml, updateAmbientOrbs } from './utils/ui.js';
 import { createThermometerModule } from './modules/thermometer.js';
@@ -19,6 +23,8 @@ let leftEmotion = null;
 let rightEmotion = null;
 const completedScenes = new Set();
 let isSpinning = false;
+let slotSubMode = 'single'; // 'single' | 'double'
+let slotSingleEmotion = EMOTIONS[0];
 let slotLeftEmotion = EMOTIONS[0];
 let slotRightEmotion = EMOTIONS[4];
 let isSlotScenarioOpen = false;
@@ -68,6 +74,8 @@ function switchMode(mode) {
     updateAmbientOrbs(leftEmotion?.orbColor, rightEmotion?.orbColor);
   } else if (mode === 'thermometer' && thermometerModule) {
     thermometerModule.onActivate();
+  } else if (mode === 'slot') {
+    syncSlotAmbientOrbs();
   }
 }
 
@@ -527,9 +535,17 @@ function startCountdown() {
 }
 
 /* =====================================================================
-   6. MODE 4: 雙手拉霸機 (Random Combo Spinner)
+   6. MODE 4: 情緒拉霸機 (Single-Hand & Two-Hand Switchable Spinner)
    ===================================================================== */
-function renderSlotReelCard(boxEl, em, animated = false) {
+function syncSlotAmbientOrbs() {
+  if (slotSubMode === 'single') {
+    updateAmbientOrbs(slotSingleEmotion?.orbColor, slotSingleEmotion?.orbColor);
+  } else {
+    updateAmbientOrbs(slotLeftEmotion?.orbColor, slotRightEmotion?.orbColor);
+  }
+}
+
+function renderSlotReelCard(boxEl, em, animated = false, showFaceCue = false) {
   boxEl.dataset.emId = em.id;
   boxEl.innerHTML = `
     <div class="${animated ? 'animate-pop' : ''} flex flex-col items-center">
@@ -540,8 +556,65 @@ function renderSlotReelCard(boxEl, em, animated = false) {
       <div class="mt-2 px-4 py-1.5 rounded-2xl bg-white/85 border border-slate-300/85 text-base sm:text-lg font-black text-slate-800">
         ${em.handEmoji} ${em.gestureTitle}
       </div>
+      ${
+        showFaceCue
+          ? `<div class="mt-2 text-xs sm:text-sm font-bold text-slate-600">😊 搭配表情：${em.faceCue}</div>`
+          : ''
+      }
     </div>
   `;
+}
+
+function switchSlotSubMode(nextSubMode, silent = false) {
+  if (isSpinning) return;
+  if (nextSubMode !== 'single' && nextSubMode !== 'double') return;
+  slotSubMode = nextSubMode;
+  isSlotScenarioOpen = false;
+  if (!silent) playSound('tap');
+
+  const isSingle = slotSubMode === 'single';
+
+  document.getElementById('slot-submode-single').classList.toggle('active-tab', isSingle);
+  document.getElementById('slot-submode-double').classList.toggle('active-tab', !isSingle);
+
+  document.getElementById('slot-mode-badge').textContent = isSingle
+    ? '單一情緒暖身挑戰'
+    : '複合情緒大挑戰';
+  document.getElementById('slot-mode-title').textContent = isSingle
+    ? '單手情緒拉霸機'
+    : '雙手情緒拉霸機';
+  document.getElementById('slot-mode-subtitle').textContent = isSingle
+    ? '轉出一種心情，先用單手比出動作，再說說什麼時候會這樣！'
+    : '轉出兩種心情，考考大家什麼時候會同時這樣！';
+
+  const reelsGrid = document.getElementById('slot-reels-grid');
+  const rightCard = document.getElementById('reel-right-card');
+  const leftLabel = document.getElementById('reel-left-label');
+
+  if (isSingle) {
+    reelsGrid.className = 'w-full max-w-md grid grid-cols-1 gap-5 transition-all';
+    rightCard.classList.add('hidden');
+    leftLabel.textContent = '🖐️ 單手動作挑戰';
+    renderSlotReelCard(document.getElementById('reel-left-box'), slotSingleEmotion, false, true);
+  } else {
+    reelsGrid.className = 'w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-5 transition-all';
+    rightCard.classList.remove('hidden');
+    leftLabel.textContent = '🤚 左手單手動作';
+    renderSlotReelCard(document.getElementById('reel-left-box'), slotLeftEmotion, false, false);
+    renderSlotReelCard(document.getElementById('reel-right-box'), slotRightEmotion, false, false);
+  }
+
+  document.getElementById('spin-btn-label').textContent = isSingle
+    ? '轉動單手拉霸'
+    : '轉動雙手拉霸';
+  document.getElementById('slot-prompt-text').textContent = isSingle
+    ? '💬「看到這個角色，先用一隻手比出動作！什麼時候會有這種心情？」'
+    : '💬「什麼時候會同時出現這兩種心情？大家一起用雙手比出來！」';
+
+  renderSlotScenarioPanel();
+  if (currentMode === 'slot') {
+    syncSlotAmbientOrbs();
+  }
 }
 
 function updateSlotScenarioBtnUI() {
@@ -554,7 +627,7 @@ function updateSlotScenarioBtnUI() {
 
 function renderSlotScenarioPanel() {
   const panel = document.getElementById('slot-scenario-panel');
-  if (!panel || !slotLeftEmotion || !slotRightEmotion) return;
+  if (!panel) return;
 
   if (!isSlotScenarioOpen) {
     panel.classList.add('hidden');
@@ -563,7 +636,14 @@ function renderSlotScenarioPanel() {
     return;
   }
 
-  const scenarios = getSlotComboScenarios(slotLeftEmotion.id, slotRightEmotion.id);
+  const isSingle = slotSubMode === 'single';
+  if (isSingle && !slotSingleEmotion) return;
+  if (!isSingle && (!slotLeftEmotion || !slotRightEmotion)) return;
+
+  const scenarios = isSingle
+    ? getSingleSlotScenarios(slotSingleEmotion.id)
+    : getSlotComboScenarios(slotLeftEmotion.id, slotRightEmotion.id);
+
   const itemsHtml =
     scenarios.length > 0
       ? scenarios
@@ -582,18 +662,32 @@ function renderSlotScenarioPanel() {
         `,
           )
           .join('')
-      : `<p class="text-base font-bold text-slate-600">這組組合可以請大家自由發揮想一個生活例子哦！</p>`;
+      : `<p class="text-base font-bold text-slate-600">可以請大家自由發揮想一個生活例子哦！</p>`;
+
+  const headerPairHtml = isSingle
+    ? `
+      <div class="flex flex-wrap items-center gap-2.5">
+        ${renderCharacterAvatarHtml(slotSingleEmotion, 'w-10 h-10', 'rounded-xl', 'border-2 border-white')}
+        <span class="text-lg sm:text-xl font-black" style="color: ${slotSingleEmotion.textColor};">${slotSingleEmotion.rubyName}</span>
+        <span class="text-xs sm:text-sm font-bold text-slate-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-slate-200">
+          ${slotSingleEmotion.handEmoji} ${slotSingleEmotion.gestureTitle}
+        </span>
+      </div>
+    `
+    : `
+      <div class="flex flex-wrap items-center gap-2">
+        ${renderCharacterAvatarHtml(slotLeftEmotion, 'w-10 h-10', 'rounded-xl', 'border-2 border-white')}
+        <span class="text-lg sm:text-xl font-black" style="color: ${slotLeftEmotion.textColor};">${slotLeftEmotion.rubyName}</span>
+        <span class="text-lg font-black text-slate-500">＋</span>
+        ${renderCharacterAvatarHtml(slotRightEmotion, 'w-10 h-10', 'rounded-xl', 'border-2 border-white')}
+        <span class="text-lg sm:text-xl font-black" style="color: ${slotRightEmotion.textColor};">${slotRightEmotion.rubyName}</span>
+      </div>
+    `;
 
   panel.innerHTML = `
     <div class="flex flex-col gap-3.5">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-300/75">
-        <div class="flex flex-wrap items-center gap-2">
-          ${renderCharacterAvatarHtml(slotLeftEmotion, 'w-10 h-10', 'rounded-xl', 'border-2 border-white')}
-          <span class="text-lg sm:text-xl font-black" style="color: ${slotLeftEmotion.textColor};">${slotLeftEmotion.rubyName}</span>
-          <span class="text-lg font-black text-slate-500">＋</span>
-          ${renderCharacterAvatarHtml(slotRightEmotion, 'w-10 h-10', 'rounded-xl', 'border-2 border-white')}
-          <span class="text-lg sm:text-xl font-black" style="color: ${slotRightEmotion.textColor};">${slotRightEmotion.rubyName}</span>
-        </div>
+        ${headerPairHtml}
         <span class="px-3 py-1 rounded-full text-xs font-black bg-white/85 border border-slate-300 text-slate-700">
           💡 生活情境參考
         </span>
@@ -619,6 +713,7 @@ function spinSlotMachine() {
   if (isSpinning) return;
   isSpinning = true;
 
+  const isSingle = slotSubMode === 'single';
   const leftBox = document.getElementById('reel-left-box');
   const rightBox = document.getElementById('reel-right-box');
   const spinBtn = document.getElementById('spin-btn');
@@ -630,14 +725,23 @@ function spinSlotMachine() {
 
   spinBtn.classList.add('opacity-60', 'pointer-events-none');
   leftBox.classList.add('reel-spinning');
-  rightBox.classList.add('reel-spinning');
+  if (!isSingle) rightBox.classList.add('reel-spinning');
 
-  const idx1 = Math.floor(Math.random() * EMOTIONS.length);
-  let idx2 = Math.floor(Math.random() * (EMOTIONS.length - 1));
-  if (idx2 >= idx1) idx2++;
+  // Single mode avoids repeating the exact same emotion twice in a row
+  let finalSingle = EMOTIONS[0];
+  let finalLeft = EMOTIONS[0];
+  let finalRight = EMOTIONS[4];
 
-  const finalLeft = EMOTIONS[idx1];
-  const finalRight = EMOTIONS[idx2];
+  if (isSingle) {
+    const candidates = EMOTIONS.filter((e) => e.id !== slotSingleEmotion?.id);
+    finalSingle = candidates[Math.floor(Math.random() * candidates.length)] || EMOTIONS[0];
+  } else {
+    const idx1 = Math.floor(Math.random() * EMOTIONS.length);
+    let idx2 = Math.floor(Math.random() * (EMOTIONS.length - 1));
+    if (idx2 >= idx1) idx2++;
+    finalLeft = EMOTIONS[idx1];
+    finalRight = EMOTIONS[idx2];
+  }
 
   let ticks = 0;
   const maxTicks = 18;
@@ -647,35 +751,41 @@ function spinSlotMachine() {
     playSound('tick');
 
     const randL = EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
-    const randR = EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
-
     leftBox.innerHTML = `
       <div class="mb-2">
         ${renderCharacterAvatarHtml(randL, 'w-24 h-24', 'rounded-2xl', 'border-2 border-white')}
       </div>
       <div class="text-2xl font-black" style="color: ${randL.textColor};">${randL.rubyName}</div>
     `;
-    rightBox.innerHTML = `
-      <div class="mb-2">
-        ${renderCharacterAvatarHtml(randR, 'w-24 h-24', 'rounded-2xl', 'border-2 border-white')}
-      </div>
-      <div class="text-2xl font-black" style="color: ${randR.textColor};">${randR.rubyName}</div>
-    `;
+
+    if (!isSingle) {
+      const randR = EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
+      rightBox.innerHTML = `
+        <div class="mb-2">
+          ${renderCharacterAvatarHtml(randR, 'w-24 h-24', 'rounded-2xl', 'border-2 border-white')}
+        </div>
+        <div class="text-2xl font-black" style="color: ${randR.textColor};">${randR.rubyName}</div>
+      `;
+    }
 
     if (ticks >= maxTicks) {
       clearInterval(interval);
       leftBox.classList.remove('reel-spinning');
-      rightBox.classList.remove('reel-spinning');
+      if (!isSingle) rightBox.classList.remove('reel-spinning');
 
-      slotLeftEmotion = finalLeft;
-      slotRightEmotion = finalRight;
+      if (isSingle) {
+        slotSingleEmotion = finalSingle;
+        renderSlotReelCard(leftBox, finalSingle, true, true);
+      } else {
+        slotLeftEmotion = finalLeft;
+        slotRightEmotion = finalRight;
+        renderSlotReelCard(leftBox, finalLeft, true, false);
+        renderSlotReelCard(rightBox, finalRight, true, false);
+      }
 
-      renderSlotReelCard(leftBox, finalLeft, true);
-      renderSlotReelCard(rightBox, finalRight, true);
-
-      updateAmbientOrbs(finalLeft.orbColor, finalRight.orbColor);
+      syncSlotAmbientOrbs();
       playSound('victory');
-      launchConfetti(50);
+      launchConfetti(isSingle ? 40 : 55);
 
       spinBtn.classList.remove('opacity-60', 'pointer-events-none');
       if (scenarioBtn) scenarioBtn.classList.remove('hidden');
@@ -823,6 +933,9 @@ function bindEvents() {
     }
   });
 
+  document.querySelectorAll('[data-slot-submode]').forEach((btn) => {
+    btn.addEventListener('click', () => switchSlotSubMode(btn.dataset.slotSubmode));
+  });
   document.getElementById('spin-btn').addEventListener('click', spinSlotMachine);
   document.getElementById('slot-scenario-btn').addEventListener('click', toggleSlotScenario);
 }
@@ -833,8 +946,7 @@ function initApp() {
   renderDictionary();
   renderEmotionDock();
   selectScene(0, true);
-  renderSlotReelCard(document.getElementById('reel-left-box'), slotLeftEmotion, false);
-  renderSlotReelCard(document.getElementById('reel-right-box'), slotRightEmotion, false);
+  switchSlotSubMode('single', true);
 }
 
 initApp();
